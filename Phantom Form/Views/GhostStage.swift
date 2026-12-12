@@ -50,33 +50,26 @@ struct GhostStage: View {
                 drawSetting(in: context, time: time)
 
                 if progress < 1 {
-                    drawTransformation(in: context, progress: progress)
+                    drawTransformation(
+                        in: context,
+                        progress: progress,
+                        time: time
+                    )
                 } else {
                     let artwork = MikaArtwork(isGhost: isGhost, time: time)
-
-                    // Weiße Körper-Umrandung + Leucht-Schatten im Geistermodus
                     if isGhost {
-                        context.drawLayer { outlineCtx in
-                            // 1. Leuchtender Schatten um die Kontur
-                            outlineCtx.addFilter(
-                                .shadow(
-                                    color: .white,  // oder .white.opacity(0.8)
-                                    radius: 10
-                                )
+                        var glow = context
+                        glow.addFilter(
+                            .shadow(
+                                color: .white.opacity(0.75),
+                                radius: 5,
+                                options: .shadowOnly
                             )
-                            // 2. Scharfe weiße Kontur
-                            outlineCtx.addFilter(
-                                .alphaThreshold(min: 0.1, color: .white)
-                            )
-                            outlineCtx.addFilter(.blur(radius: 2.5))
-
-                            for _ in 0..<4 {
-                                artwork.draw(in: outlineCtx)
-                            }
+                        )
+                        glow.drawLayer { layer in
+                            artwork.draw(in: layer)
                         }
                     }
-
-                    // Eigentlichen Charakter darüber zeichnen
                     artwork.draw(in: context)
                 }
             }
@@ -190,78 +183,83 @@ struct GhostStage: View {
 
     private func drawTransformation(
         in context: GraphicsContext,
-        progress: Double
+        progress: Double,
+        time: Double
     ) {
         let travel = min(1, max(0, (progress - 0.06) / 0.84))
-        // Extra weiches Ease-In-Out für flüssige Beschleunigung und Abbremsen
         let smoothstep = travel * travel * (3 - 2 * travel)
         let eased = smoothstep * smoothstep * (3 - 2 * smoothstep)
 
         let upper = 279 - 195 * eased
         let lower = 279 + 185 * eased
+        let positions = upper == lower ? [upper] : [upper, lower]
 
-        // Sanftes Einblenden am Anfang und weiches Ausblenden zum Schluss
         let fadeIn = min(1, max(0, progress / 0.14))
         let fadeOut = min(1, max(0, (1 - progress) / 0.22))
         let strength = fadeIn * fadeIn * (3 - 2 * fadeIn) * fadeOut
 
-        drawRings(in: context, positions: [upper, lower], strength: strength)
+        var glow = context
+        glow.addFilter(.blur(radius: 10))
+        for y in positions {
+            let halo = Path(
+                ellipseIn: CGRect(x: 74, y: y - 16, width: 252, height: 32)
+            )
+            glow.stroke(
+                halo,
+                with: .color(.white.opacity(strength * 0.75)),
+                lineWidth: 14
+            )
+            drawRingHalf(in: context, y: y, front: false, strength: strength)
+        }
 
         let revealed = Path(
             CGRect(x: 0, y: upper, width: 400, height: lower - upper)
         )
         var previousForm = context
         previousForm.clip(to: revealed, options: .inverse)
-        MikaArtwork(isGhost: !isGhost, time: 0).draw(in: previousForm)
+        MikaArtwork(isGhost: !isGhost, time: time).draw(in: previousForm)
 
         var nextForm = context
         nextForm.clip(to: revealed)
-        MikaArtwork(isGhost: isGhost, time: 0).draw(in: nextForm)
-
-        var foreground = context
-        var nearHalves = Path()
-        for y in [upper, lower] {
-            nearHalves.addRect(CGRect(x: 62, y: y, width: 276, height: 30))
-        }
-        foreground.clip(to: nearHalves)
-        drawRings(
-            in: foreground,
-            positions: [upper, lower],
-            strength: strength
-        )
-    }
-
-    private func drawRings(
-        in context: GraphicsContext,
-        positions: [Double],
-        strength: Double
-    ) {
-        var glow = context
-        glow.addFilter(.blur(radius: 10))
+        MikaArtwork(isGhost: isGhost, time: time).draw(in: nextForm)
 
         for y in positions {
-            let ring = Path(
-                ellipseIn: CGRect(x: 74, y: y - 16, width: 252, height: 32)
-            )
-            // Weicher weißer Schein hinten
-            glow.stroke(
-                ring,
-                with: .color(.white.opacity(strength * 0.75)),
-                lineWidth: 14
-            )
-            // Kräftiger weißer Hauptring
-            context.stroke(
-                ring,
-                with: .color(.white.opacity(strength * 0.92)),
-                lineWidth: 5.5
-            )
-            // Heller weißer Kern
-            context.stroke(
-                ring,
-                with: .color(.white.opacity(strength)),
-                lineWidth: 2.2
-            )
+            drawRingHalf(in: context, y: y, front: true, strength: strength)
         }
+    }
+
+    private func drawRingHalf(
+        in context: GraphicsContext,
+        y: Double,
+        front: Bool,
+        strength: Double
+    ) {
+        // Draw the arc directly so the light has no rectangular clipping edge.
+        var ring = Path()
+        ring.addRelativeArc(
+            center: .zero,
+            radius: 1,
+            startAngle: front ? .zero : .degrees(180),
+            delta: .degrees(180),
+            transform: CGAffineTransform(
+                a: 126,
+                b: 0,
+                c: 0,
+                d: 16,
+                tx: 200,
+                ty: y
+            )
+        )
+        context.stroke(
+            ring,
+            with: .color(.white.opacity(strength * 0.92)),
+            lineWidth: 5.5
+        )
+        context.stroke(
+            ring,
+            with: .color(.white.opacity(strength)),
+            lineWidth: 2.2
+        )
     }
 }
 

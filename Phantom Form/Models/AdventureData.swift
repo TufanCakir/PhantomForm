@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct AdventureData {
+nonisolated struct AdventureData {
     struct Campaign: Decodable {
         let player: Player
         let enemies: [Enemy]

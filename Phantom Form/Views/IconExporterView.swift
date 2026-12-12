@@ -10,51 +10,268 @@ import SwiftUI
 
 struct IconExporterView: View {
 
+    private struct PresetHexColor: Identifiable {
+        let id = UUID()
+        let name: String
+        let hex: String
+        var color: Color { Color(hex: hex) }
+    }
+
+    private let hexPresets: [PresetHexColor] = [
+        .init(name: "Schwarz", hex: "#000000FF"),
+        .init(name: "Weiß", hex: "#F2F5FAFF"),
+        .init(name: "Mint", hex: "#87FFC4FF"),
+        .init(name: "Phantom Blau", hex: "#22315CFF"),
+    ]
+
+    @State private var backgroundColor: Color = .backgroundColor
+    @State private var textColor: Color = .titleColor
+    @State private var fontScale: CGFloat = 0.52
+    @State private var letterSpacingRatio: CGFloat = 0.02
     @State private var exportMessage = "Bereit zum Export"
+    @State private var showCustomColors = false
+
+    private var iconView: some View {
+        AppIcon(
+            backgroundColor: backgroundColor,
+            textColor: textColor,
+            fontScale: fontScale,
+            letterSpacingRatio: letterSpacingRatio
+        )
+    }
 
     var body: some View {
-        VStack(spacing: 20) {
-            AppIcon()
-                .frame(width: 250, height: 250)
-                .clipShape(RoundedRectangle(cornerRadius: 55))
-                .shadow(radius: 10)
+        NavigationStack {
+            ZStack {
+                ScrollView {
+                    VStack(spacing: 20) {
+                        iconView
+                            .frame(width: 250, height: 250)
+                            .clipShape(RoundedRectangle(cornerRadius: 55))
+                            .shadow(radius: 10)
 
-            Button("AppIcon.png (1024x1024) speichern") {
-                exportIcon()
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.black)
+                        VStack(spacing: 14) {
+                            ColorPicker(
+                                "Hintergrundfarbe",
+                                selection: $backgroundColor,
+                                supportsOpacity: false
+                            )
 
-            if let uiImage = ImageRenderer(content: AppIcon()).uiImage {
-                ShareLink(
-                    item: Image(uiImage: uiImage),
-                    preview: SharePreview(
-                        "AppIcon",
-                        image: Image(uiImage: uiImage)
-                    )
-                ) {
-                    Label(
-                        "Icon direkt teilen / sichern",
-                        systemImage: "square.and.arrow.up"
-                    )
+                            ColorPicker(
+                                "Textfarbe",
+                                selection: $textColor,
+                                supportsOpacity: false
+                            )
+
+                            Divider()
+                                .overlay(Color.titleColor.opacity(0.14))
+
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack {
+                                    Text("Schriftgröße")
+                                    Spacer()
+                                    Text("\(Int(fontScale * 100)) %")
+                                        .monospacedDigit()
+                                        .foregroundStyle(
+                                            Color.titleColor.opacity(0.65)
+                                        )
+                                }
+                                Slider(value: $fontScale, in: 0.25...0.78)
+                            }
+
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack {
+                                    Text("Buchstabenabstand")
+                                    Spacer()
+                                    Text("\(Int(letterSpacingRatio * 100)) %")
+                                        .monospacedDigit()
+                                        .foregroundStyle(
+                                            Color.titleColor.opacity(0.65)
+                                        )
+                                }
+                                Slider(
+                                    value: $letterSpacingRatio,
+                                    in: -0.04...0.14
+                                )
+                            }
+                        }
+                        .padding(14)
+                        .background(
+                            Color.phantomBlue.opacity(0.22),
+                            in: RoundedRectangle(cornerRadius: 16)
+                        )
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 16)
+                                .strokeBorder(
+                                    Color.phantomBlue.opacity(0.55),
+                                    lineWidth: 1
+                                )
+                        }
+
+                        Button("AppIcon.png (1024x1024) speichern") {
+                            exportIcon()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(Color.phantomBlue)
+
+                        if let uiImage = renderIconImage() {
+                            ShareLink(
+                                item: Image(uiImage: uiImage),
+                                preview: SharePreview(
+                                    "AppIcon",
+                                    image: Image(uiImage: uiImage)
+                                )
+                            ) {
+                                Label(
+                                    "Icon direkt teilen / sichern",
+                                    systemImage: "square.and.arrow.up"
+                                )
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(Color.phantomBlue)
+                        }
+
+                        Text(exportMessage)
+                            .font(.caption)
+                            .foregroundStyle(Color.titleColor)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding(20)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.black)
-            }
+                .foregroundStyle(Color.titleColor)
+                .tint(Color.startColor)
+                .background(Color.backgroundColor.ignoresSafeArea())
 
-            Text(exportMessage)
-                .font(.caption)
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
+                if showCustomColors {
+                    customColorOverlay
+                        .transition(
+                            .opacity.combined(with: .scale(scale: 0.96))
+                        )
+                        .zIndex(10)
+                }
+            }
+            .animation(.easeOut(duration: 0.18), value: showCustomColors)
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        showCustomColors.toggle()
+                    } label: {
+                        Label("Eigene Farben", systemImage: "paintpalette")
+                    }
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private var customColorOverlay: some View {
+        ZStack {
+            Color.backgroundColor.opacity(0.75)
+                .ignoresSafeArea()
+                .onTapGesture {
+                    showCustomColors = false
+                }
+
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    Text("Eigene Farben")
+                        .font(.headline)
+                        .foregroundStyle(Color.titleColor)
+
+                    Spacer()
+
+                    Button("Fertig") {
+                        showCustomColors = false
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.startColor)
+                }
+
+                presetGroup(title: "Hintergrund", selection: $backgroundColor)
+
+                Divider()
+                    .overlay(Color.titleColor.opacity(0.16))
+
+                presetGroup(title: "Text", selection: $textColor)
+            }
+            .padding(18)
+            .background(
+                Color.phantomBlue.opacity(0.95),
+                in: RoundedRectangle(cornerRadius: 20)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 20)
+                    .strokeBorder(
+                        Color.startColor.opacity(0.45),
+                        lineWidth: 1.2
+                    )
+            }
+            .padding(24)
+        }
+    }
+
+    private func presetGroup(
+        title: String,
+        selection: Binding<Color>
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.titleColor)
+
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 78), spacing: 8)],
+                spacing: 8
+            ) {
+                ForEach(hexPresets) { preset in
+                    Button {
+                        selection.wrappedValue = preset.color
+                    } label: {
+                        HStack(spacing: 6) {
+                            Circle()
+                                .fill(preset.color)
+                                .frame(width: 16, height: 16)
+                                .overlay {
+                                    Circle()
+                                        .strokeBorder(
+                                            Color.titleColor.opacity(0.35),
+                                            lineWidth: 1
+                                        )
+                                }
+
+                            Text(preset.name)
+                                .font(.caption2.weight(.medium))
+                                .foregroundStyle(Color.titleColor)
+                                .lineLimit(1)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 6)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(
+                            Color.backgroundColor.opacity(0.55),
+                            in: Capsule()
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
         }
     }
 
     @MainActor
-    func exportIcon() {
-        let renderer = ImageRenderer(content: AppIcon())
+    private func renderIconImage(
+        size: CGSize = CGSize(width: 1024, height: 1024)
+    ) -> UIImage? {
+        let renderer = ImageRenderer(
+            content: iconView.frame(width: size.width, height: size.height)
+        )
         renderer.scale = 1.0
+        return renderer.uiImage
+    }
 
-        guard let uiImage = renderer.uiImage,
+    @MainActor
+    func exportIcon() {
+        guard let uiImage = renderIconImage(),
             let pngData = uiImage.pngData()
         else {
             exportMessage = "Fehler beim Rendern des Bildes."

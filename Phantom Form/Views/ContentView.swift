@@ -23,8 +23,11 @@ struct ContentView: View {
     @State private var transformationStarted: Date?
     @State private var armedButton: ActionButton?
 
-    private let idleTextColor = Color(red: 0.95, green: 0.96, blue: 0.98)
-    private let armedTextColor = Color(red: 0.53, green: 1.0, blue: 0.77)
+    private let idleTextColor = Color.titleColor
+    private let armedTextColor = Color.startColor
+    private let screenBackground = Color.backgroundColor
+    private let accentColor = Color.startColor
+    private let deepAccentColor = Color.phantomBlue
 
     var body: some View {
         NavigationStack {
@@ -68,6 +71,7 @@ struct ContentView: View {
                                 ? "Mika · Geisterform" : "Mika · Alltagsform"
                         )
                         .font(.headline)
+                        .foregroundStyle(Color.titleColor)
 
                         Button {
                             handleTap(on: .transform)
@@ -75,13 +79,19 @@ struct ContentView: View {
                             Text(
                                 isGhost
                                     ? "Zurückverwandeln"
-                                    : "Geisterkraft entfesseln",
+                                    : "Geisterkraft entfesseln"
                             )
                             .foregroundStyle(
                                 armedButton == .transform
                                     ? armedTextColor : idleTextColor
                             )
                             .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(
+                                armedButton == .transform
+                                    ? deepAccentColor.opacity(0.65)
+                                    : deepAccentColor.opacity(0.25),
+                                in: RoundedRectangle(cornerRadius: 12)
+                            )
                         }
 
                         Button {
@@ -90,14 +100,19 @@ struct ContentView: View {
                             Text(
                                 portalOpen
                                     ? "Geisterportal schließen"
-                                    : "Geisterportal öffnen",
-
+                                    : "Geisterportal öffnen"
                             )
                             .foregroundStyle(
                                 armedButton == .portal
                                     ? armedTextColor : idleTextColor
                             )
                             .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(
+                                armedButton == .portal
+                                    ? deepAccentColor.opacity(0.65)
+                                    : deepAccentColor.opacity(0.25),
+                                in: RoundedRectangle(cornerRadius: 12)
+                            )
                         }
                     }
                     .animation(.easeInOut(duration: 0.2), value: armedButton)
@@ -116,10 +131,8 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.bottom, 12)
             }
-            .background(
-                Color(red: 0.035, green: 0.055, blue: 0.09).ignoresSafeArea()
-            )
-            .tint(Color(red: 0.59, green: 1, blue: 0.77))
+            .background(screenBackground.ignoresSafeArea())
+            .tint(accentColor)
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button(
