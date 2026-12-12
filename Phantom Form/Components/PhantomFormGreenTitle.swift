@@ -8,37 +8,10 @@
 import SwiftUI
 
 struct PhantomFormGreenTitle: View {
-
     var body: some View {
-        VStack(spacing: -8) {
-            Text("PHANTOM")
-                .font(.system(size: 50))
-                .tracking(5)
-                .italic()
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: [
-                            Color.neonGreen, Color.emeraldDark, Color.neonGreen,
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-
-            Text("FORM")
-                .font(.system(size: 50))
-                .tracking(5)
-                .italic()
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: [
-                            Color.neonGreen, Color.emeraldDark, Color.neonGreen,
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-        }
+        Text("PHANTOM FORM")
+            .font(.largeTitle.bold())
+            .foregroundStyle(Color.titleColor)
     }
 }
 

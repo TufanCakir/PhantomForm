@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-struct GreenAppIcon: View {
+struct AppIcon: View {
     var body: some View {
         ZStack {
             Color.black
@@ -15,29 +15,9 @@ struct GreenAppIcon: View {
 
             HStack {
                 Text("P")
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [
-                                Color.neonGreen, Color.emeraldDark,
-                                Color.neonGreen,
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-
                 Text("F")
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [
-                                Color.neonGreen, Color.emeraldDark,
-                                Color.neonGreen,
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
             }
+            .foregroundStyle(Color.titleColor)
             .font(.system(size: 700))
             .italic()
         }
@@ -46,5 +26,6 @@ struct GreenAppIcon: View {
 }
 
 #Preview {
-    GreenAppIcon()
+    AppIcon()
+        .scaleEffect(0.30)
 }

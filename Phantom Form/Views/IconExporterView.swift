@@ -13,8 +13,8 @@ struct IconExporterView: View {
     @State private var exportMessage = "Bereit zum Export"
 
     var body: some View {
-        VStack(spacing: 25) {
-            GreenAppIcon()
+        VStack(spacing: 20) {
+            AppIcon()
                 .frame(width: 250, height: 250)
                 .clipShape(RoundedRectangle(cornerRadius: 55))
                 .shadow(radius: 10)
@@ -23,9 +23,9 @@ struct IconExporterView: View {
                 exportIcon()
             }
             .buttonStyle(.borderedProminent)
-            .tint(.green)
+            .tint(.black)
 
-            if let uiImage = ImageRenderer(content: GreenAppIcon()).uiImage {
+            if let uiImage = ImageRenderer(content: AppIcon()).uiImage {
                 ShareLink(
                     item: Image(uiImage: uiImage),
                     preview: SharePreview(
@@ -38,20 +38,20 @@ struct IconExporterView: View {
                         systemImage: "square.and.arrow.up"
                     )
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.borderedProminent)
+                .tint(.black)
             }
 
             Text(exportMessage)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal)
         }
     }
 
     @MainActor
     func exportIcon() {
-        let renderer = ImageRenderer(content: GreenAppIcon())
+        let renderer = ImageRenderer(content: AppIcon())
         renderer.scale = 1.0
 
         guard let uiImage = renderer.uiImage,

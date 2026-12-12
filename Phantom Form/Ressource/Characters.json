@@ -1,0 +1,46 @@
+{
+    "player": {
+        "name": "Mika",
+        "health": 6,
+        "human": {
+            "artwork": "mikaHuman",
+            "speed": 108,
+            "damage": 1,
+            "range": 48,
+            "cooldown": 0.38
+        },
+        "ghost": {
+            "artwork": "mikaGhost",
+            "speed": 132,
+            "damage": 2,
+            "range": 135,
+            "cooldown": 0.48
+        }
+    },
+    "enemies": [
+        {
+            "tile": "w",
+            "color": "AA90FF",
+            "health": 2,
+            "speed": 45,
+            "damage": 1,
+            "radius": 10
+        },
+        {
+            "tile": "s",
+            "color": "FF8C96",
+            "health": 1,
+            "speed": 76,
+            "damage": 1,
+            "radius": 8
+        },
+        {
+            "tile": "b",
+            "color": "63EBD3",
+            "health": 5,
+            "speed": 34,
+            "damage": 2,
+            "radius": 13
+        }
+    ]
+}
