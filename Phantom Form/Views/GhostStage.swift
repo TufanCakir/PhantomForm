@@ -268,6 +268,9 @@ struct GhostStage: View {
 struct MikaArtwork {
     let isGhost: Bool
     let time: Double
+    var walkFrame: Int? = nil
+    var heading: MikaHeading = .front
+    var strike: Int? = nil
 
     // Lineart & Cel-Shading Palette
     private let ink = Color(red: 0.04, green: 0.045, blue: 0.07)
@@ -300,16 +303,76 @@ struct MikaArtwork {
     private let eyeGhostBottom = Color(red: 0.35, green: 1.0, blue: 0.55)
 
     func draw(in context: GraphicsContext) {
+        var context = context
+        if heading == .side {
+            context.translateBy(x: 200, y: 0)
+            context.scaleBy(x: 0.80, y: 1)
+            context.translateBy(x: -200, y: 0)
+        }
+
         let skin = isGhost ? ghostSkinBase : skinBase
         let shade = isGhost ? ghostSkinShade : skinShade
         let sway = isGhost ? CGFloat(sin(time * 3.4) * 3.5) : 0
 
         backHair(sway: sway, in: context)
-        legsAndSuit(in: context)
-        shoesOrBoots(in: context)
-        armsAndHands(skin: skin, shade: shade, in: context)
+        if let walkFrame {
+            let frame = Self.walkCycle[walkFrame]
+            drawLeg(right: false, scale: frame.leftLeg, in: context)
+            drawLeg(right: true, scale: frame.rightLeg, in: context)
+            armsAndHands(
+                skin: skin,
+                shade: shade,
+                swing: frame.swing,
+                in: context
+            )
+        } else {
+            legsAndSuit(in: context)
+            shoesOrBoots(in: context)
+            let reach: Double
+            if let strike {
+                reach = strike == 0 ? (isGhost ? -34 : -60) : -16
+            } else {
+                reach = 0
+            }
+            armsAndHands(
+                skin: skin,
+                shade: shade,
+                strikeReach: reach,
+                in: context
+            )
+        }
         torso(skin: skin, shade: shade, sway: sway, in: context)
-        head(skin: skin, shade: shade, sway: sway, in: context)
+        if heading == .front {
+            head(skin: skin, shade: shade, sway: sway, in: context)
+        } else {
+            turnedHead(skin: skin, in: context)
+        }
+    }
+
+    static var walkFrameCount: Int { walkCycle.count }
+
+    private static let walkCycle:
+        [(leftLeg: CGFloat, rightLeg: CGFloat, swing: Double)] = [
+            (1, 0.79, 10),
+            (0.91, 0.95, 4),
+            (0.79, 1, -10),
+            (0.95, 0.91, -4),
+        ]
+
+    private func drawLeg(
+        right: Bool,
+        scale: CGFloat,
+        in context: GraphicsContext
+    ) {
+        var limb = context
+        limb.clip(
+            to: Path(CGRect(x: right ? 200 : 0, y: 0, width: 200, height: 500))
+        )
+        limb.translateBy(x: 0, y: 293)
+        limb.scaleBy(x: 1, y: scale)
+        limb.translateBy(x: 0, y: -293)
+        legsAndSuit(in: limb)
+        shoesOrBoots(in: limb)
     }
 
     // MARK: - Hintere Anime-Haarspitzen
@@ -581,8 +644,20 @@ struct MikaArtwork {
     private func armsAndHands(
         skin: Color,
         shade: Color,
+        swing: Double = 0,
+        strikeReach: Double = 0,
         in context: GraphicsContext
     ) {
+        let left = armContext(
+            at: CGPoint(x: 165, y: 239),
+            angle: swing,
+            in: context
+        )
+        let right = armContext(
+            at: CGPoint(x: 234, y: 239),
+            angle: strikeReach - swing,
+            in: context
+        )
         if isGhost {
             // Linker Arm (dynamisch angewinkelt)
             var leftSleeve = Path()
@@ -597,8 +672,8 @@ struct MikaArtwork {
                 control: CGPoint(x: 165, y: 262)
             )
             leftSleeve.closeSubpath()
-            context.fill(leftSleeve, with: .color(ghostSuitBase))
-            strokeInk(leftSleeve, width: 2.8, in: context)
+            left.fill(leftSleeve, with: .color(ghostSuitBase))
+            strokeInk(leftSleeve, width: 2.8, in: left)
 
             var leftGlove = Path()
             leftGlove.move(to: CGPoint(x: 140, y: 274))
@@ -613,8 +688,8 @@ struct MikaArtwork {
             )
             leftGlove.addLine(to: CGPoint(x: 155, y: 280))
             leftGlove.closeSubpath()
-            context.fill(leftGlove, with: .color(ghostWhite))
-            strokeInk(leftGlove, width: 2.8, in: context)
+            left.fill(leftGlove, with: .color(ghostWhite))
+            strokeInk(leftGlove, width: 2.8, in: left)
 
             // Rechter Arm (nach außen gestreckt)
             var rightSleeve = Path()
@@ -629,8 +704,8 @@ struct MikaArtwork {
                 control: CGPoint(x: 242, y: 256)
             )
             rightSleeve.closeSubpath()
-            context.fill(rightSleeve, with: .color(ghostSuitBase))
-            strokeInk(rightSleeve, width: 2.8, in: context)
+            right.fill(rightSleeve, with: .color(ghostSuitBase))
+            strokeInk(rightSleeve, width: 2.8, in: right)
 
             var rightGlove = Path()
             rightGlove.move(to: CGPoint(x: 268, y: 254))
@@ -644,8 +719,8 @@ struct MikaArtwork {
             )
             rightGlove.addLine(to: CGPoint(x: 258, y: 268))
             rightGlove.closeSubpath()
-            context.fill(rightGlove, with: .color(ghostWhiteShade))
-            strokeInk(rightGlove, width: 2.8, in: context)
+            right.fill(rightGlove, with: .color(ghostWhiteShade))
+            strokeInk(rightGlove, width: 2.8, in: right)
         } else {
             // Linker Arm (T-Shirt-Ärmel + Unterarm)
             var leftArm = Path()
@@ -660,8 +735,8 @@ struct MikaArtwork {
                 control: CGPoint(x: 152, y: 270)
             )
             leftArm.closeSubpath()
-            context.fill(leftArm, with: .color(skin))
-            strokeInk(leftArm, width: 2.8, in: context)
+            left.fill(leftArm, with: .color(skin))
+            strokeInk(leftArm, width: 2.8, in: left)
 
             // Stilisierte Anime-Hand links (locker gespreizte Finger)
             var leftHand = Path()
@@ -691,8 +766,8 @@ struct MikaArtwork {
                 control: CGPoint(x: 123, y: 306)
             )
             leftHand.closeSubpath()
-            context.fill(leftHand, with: .color(skin))
-            strokeInk(leftHand, width: 2.5, in: context)
+            left.fill(leftHand, with: .color(skin))
+            strokeInk(leftHand, width: 2.5, in: left)
 
             // Rechter Arm
             var rightArm = Path()
@@ -707,8 +782,8 @@ struct MikaArtwork {
                 control: CGPoint(x: 228, y: 276)
             )
             rightArm.closeSubpath()
-            context.fill(rightArm, with: .color(shade))
-            strokeInk(rightArm, width: 2.8, in: context)
+            right.fill(rightArm, with: .color(shade))
+            strokeInk(rightArm, width: 2.8, in: right)
 
             // Rechte Hand
             var rightHand = Path()
@@ -731,9 +806,21 @@ struct MikaArtwork {
                 control: CGPoint(x: 236, y: 324)
             )
             rightHand.closeSubpath()
-            context.fill(rightHand, with: .color(shade))
-            strokeInk(rightHand, width: 2.5, in: context)
+            right.fill(rightHand, with: .color(shade))
+            strokeInk(rightHand, width: 2.5, in: right)
         }
+    }
+
+    private func armContext(
+        at pivot: CGPoint,
+        angle: Double,
+        in context: GraphicsContext
+    ) -> GraphicsContext {
+        var arm = context
+        arm.translateBy(x: pivot.x, y: pivot.y)
+        arm.rotate(by: .degrees(angle))
+        arm.translateBy(x: -pivot.x, y: -pivot.y)
+        return arm
     }
 
     // MARK: - Oberkörper & Hals mit Cel-Shading
@@ -831,7 +918,9 @@ struct MikaArtwork {
             emblem.addLine(to: CGPoint(x: 190, y: 260))
             emblem.addLine(to: CGPoint(x: 196, y: 251))
             emblem.closeSubpath()
-            context.fill(emblem, with: .color(ghostWhite))
+            if heading != .back {
+                context.fill(emblem, with: .color(ghostWhite))
+            }
             strokeInk(emblem, width: 1.8, in: context)
         } else {
             var shirt = Path()
@@ -891,7 +980,79 @@ struct MikaArtwork {
             logo.addLine(to: CGPoint(x: 208, y: 244))
             logo.addLine(to: CGPoint(x: 200, y: 258))
             logo.closeSubpath()
-            context.fill(logo, with: .color(crimson))
+            if heading != .back {
+                context.fill(logo, with: .color(crimson))
+            }
+        }
+    }
+
+    private func turnedHead(skin: Color, in context: GraphicsContext) {
+        let hairColor =
+            isGhost ? ghostWhite : Color(red: 0.075, green: 0.09, blue: 0.16)
+        let hairShade =
+            isGhost
+            ? ghostWhiteShade : Color(red: 0.15, green: 0.20, blue: 0.32)
+
+        if heading == .side {
+            let profile = Path { path in
+                path.move(to: CGPoint(x: 177, y: 150))
+                path.addQuadCurve(
+                    to: CGPoint(x: 234, y: 150),
+                    control: CGPoint(x: 219, y: 127)
+                )
+                path.addLines([
+                    CGPoint(x: 242, y: 177), CGPoint(x: 255, y: 187),
+                    CGPoint(x: 242, y: 194), CGPoint(x: 241, y: 207),
+                    CGPoint(x: 218, y: 222), CGPoint(x: 187, y: 208),
+                    CGPoint(x: 176, y: 184),
+                ])
+                path.closeSubpath()
+            }
+            context.fill(profile, with: .color(skin))
+            strokeInk(profile, width: 3, in: context)
+        }
+
+        let hair = Path { path in
+            let side = heading == .side
+            path.move(to: CGPoint(x: 145, y: 160))
+            path.addLines([
+                CGPoint(x: 137, y: 123), CGPoint(x: 159, y: 135),
+                CGPoint(x: 153, y: 100), CGPoint(x: 188, y: 121),
+                CGPoint(x: 203, y: 92), CGPoint(x: 225, y: 124),
+                CGPoint(x: 249, y: 110), CGPoint(x: 259, y: 152),
+                CGPoint(x: 246, y: side ? 174 : 195),
+                CGPoint(x: 227, y: side ? 155 : 207),
+                CGPoint(x: 211, y: side ? 178 : 216),
+                CGPoint(x: 191, y: 207), CGPoint(x: 168, y: 215),
+                CGPoint(x: 172, y: 195), CGPoint(x: 149, y: 203),
+            ])
+            path.closeSubpath()
+        }
+        context.fill(hair, with: .color(hairColor))
+        strokeInk(hair, width: 3, in: context)
+        drawStroke(
+            [(154, 151), (182, 146), (199, 157), (216, 145), (240, 150)],
+            color: hairShade,
+            width: 5,
+            in: context
+        )
+
+        if heading == .side {
+            let eye = Path(
+                ellipseIn: CGRect(x: 229, y: 173, width: 10, height: 12)
+            )
+            context.fill(eye, with: .color(isGhost ? ectoGreen : eyeNormalTop))
+            strokeInk(eye, width: 1.8, in: context)
+            context.fill(
+                Path(ellipseIn: CGRect(x: 234, y: 174, width: 3, height: 4)),
+                with: .color(.white)
+            )
+            drawStroke(
+                [(234, 202), (242, 201)],
+                color: ink,
+                width: 2,
+                in: context
+            )
         }
     }
 

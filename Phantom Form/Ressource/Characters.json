@@ -15,7 +15,8 @@
             "damage": 2,
             "range": 135,
             "cooldown": 0.48
-        }
+        },
+        "ghostDuration": 10
     },
     "enemies": [
         {
@@ -24,7 +25,8 @@
             "health": 2,
             "speed": 45,
             "damage": 1,
-            "radius": 10
+            "radius": 10,
+            "charge": 25
         },
         {
             "tile": "s",
@@ -32,7 +34,8 @@
             "health": 1,
             "speed": 76,
             "damage": 1,
-            "radius": 8
+            "radius": 8,
+            "charge": 25
         },
         {
             "tile": "b",
@@ -40,7 +43,38 @@
             "health": 5,
             "speed": 34,
             "damage": 2,
-            "radius": 13
+            "radius": 13,
+            "charge": 25
+        },
+        {
+            "tile": "L",
+            "color": "83ECD2",
+            "bossName": "Laborwächter",
+            "health": 13,
+            "speed": 39,
+            "damage": 2,
+            "radius": 20,
+            "charge": 0
+        },
+        {
+            "tile": "K",
+            "color": "F3A5FF",
+            "bossName": "Kristallkoloss",
+            "health": 16,
+            "speed": 42,
+            "damage": 2,
+            "radius": 20,
+            "charge": 0
+        },
+        {
+            "tile": "N",
+            "color": "DFEB85",
+            "bossName": "Nebelregent",
+            "health": 18,
+            "speed": 46,
+            "damage": 2,
+            "radius": 20,
+            "charge": 0
         }
     ]
 }

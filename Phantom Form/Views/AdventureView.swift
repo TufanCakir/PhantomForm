@@ -9,6 +9,8 @@ import SpriteKit
 import SwiftUI
 
 struct AdventureView: View {
+    var startingLevel = 0
+    var skin = MikaSkin.classic
     let onExit: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -20,63 +22,65 @@ struct AdventureView: View {
     @State private var showLab = false
 
     var body: some View {
-        VStack(spacing: 8) {
-            HStack {
-                Button("Start", systemImage: "chevron.left") { onExit() }
-                Spacer()
-                Button("Labor", systemImage: "flask") { showLab = true }
-            }
-            .buttonStyle(.bordered)
+        ZStack {
+            Color(red: 0.035, green: 0.055, blue: 0.09)
+                .ignoresSafeArea()
 
             if let scene, let status {
-                AdventureHUD(status: status, playerName: playerName)
-                GeometryReader { geometry in
-                    let landscape =
-                        geometry.size.width > geometry.size.height * 1.3
-                    let layout =
-                        landscape
-                        ? AnyLayout(HStackLayout(spacing: 16))
-                        : AnyLayout(VStackLayout(spacing: 8))
-                    layout {
-                        SpriteView(
-                            scene: scene,
-                            isPaused: showLab || scenePhase != .active
-                        )
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(.black)
-                        .clipShape(.rect(cornerRadius: 12))
-                        .overlay {
-                            if status.phase != .playing {
-                                result(status.phase, retry: scene.retry)
-                            }
-                        }
+                SpriteView(
+                    scene: scene,
+                    isPaused: showLab || scenePhase != .active
+                )
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
 
-                        AdventureControls(scene: scene, status: status)
-                            .frame(maxWidth: landscape ? 250 : 440)
+                VStack(spacing: 10) {
+                    HStack {
+                        Button("Start", systemImage: "chevron.left") {
+                            onExit()
+                        }
+                        Spacer()
+                        Button("Labor", systemImage: "flask") { showLab = true }
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .buttonStyle(.bordered)
+                    .tint(.white)
+
+                    AdventureHUD(status: status, playerName: playerName)
+                        .padding(12)
+                        .background(
+                            .black.opacity(0.65),
+                            in: .rect(cornerRadius: 16)
+                        )
+
+                    Spacer(minLength: 0)
+
+                    AdventureControls(scene: scene, status: status)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .frame(maxWidth: 700)
+
+                if status.phase != .playing {
+                    result(status.phase, retry: { scene.retry() })
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(.black.opacity(0.45))
                 }
             } else if let loadError {
-                Spacer()
-                Text(loadError)
-                    .multilineTextAlignment(.center)
-                Button("Erneut laden") { load() }
-                    .buttonStyle(.borderedProminent)
-                Spacer()
+                VStack(spacing: 12) {
+                    Text(loadError)
+                        .multilineTextAlignment(.center)
+                    Button("Erneut laden") { load() }
+                        .buttonStyle(.borderedProminent)
+                    Button("Zurück zum Start") { onExit() }
+                }
+                .padding()
             } else {
                 ProgressView()
-                    .frame(maxHeight: .infinity)
             }
         }
-        .padding(12)
         .foregroundStyle(.white)
         .tint(Color(red: 0.53, green: 1, blue: 0.77))
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(
-            Color(red: 0.035, green: 0.055, blue: 0.09).ignoresSafeArea()
-        )
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showLab) {
             ContentView(onExit: { showLab = false })
@@ -124,24 +128,48 @@ struct AdventureView: View {
     private func load() {
         do {
             let data = try AdventureData.load()
-            var textures: [AdventureData.Form.Artwork: SKTexture] = [:]
+            var textures:
+                [AdventureData.Form.Artwork: [MikaHeading: AdventureScene
+                    .Poses]] = [:]
             for form in [
                 data.campaign.player.human, data.campaign.player.ghost,
             ] {
-                let renderer = ImageRenderer(
-                    content: MikaSpriteArtwork(
-                        isGhost: form.artwork == .mikaGhost
+                let isGhost = form.artwork == .mikaGhost
+                var directions: [MikaHeading: AdventureScene.Poses] = [:]
+                for heading in MikaHeading.allCases {
+                    let idle = try renderMika(
+                        isGhost: isGhost,
+                        heading: heading
                     )
-                )
-                guard let image = renderer.cgImage else {
-                    throw ArtworkError.renderFailed
+                    let walk = try (0..<MikaArtwork.walkFrameCount).map {
+                        frame in
+                        try renderMika(
+                            isGhost: isGhost,
+                            heading: heading,
+                            walkFrame: frame
+                        )
+                    }
+                    let attack = try (0..<2).map { frame in
+                        try renderMika(
+                            isGhost: isGhost,
+                            heading: heading,
+                            strike: frame
+                        )
+                    }
+                    directions[heading] = AdventureScene.Poses(
+                        idle: idle,
+                        walk: walk,
+                        attack: attack
+                    )
                 }
-                textures[form.artwork] = SKTexture(cgImage: image)
+                textures[form.artwork] = directions
             }
             let game = AdventureScene(
                 data: data,
                 textures: textures,
-                reducedMotion: reduceMotion
+                reducedMotion: reduceMotion,
+                startingLevel: startingLevel,
+                skinTint: skin.tint
             )
             game.onStatus = { status = $0 }
             playerName = data.campaign.player.name
@@ -151,6 +179,27 @@ struct AdventureView: View {
         } catch {
             loadError = error.localizedDescription
         }
+    }
+
+    private func renderMika(
+        isGhost: Bool,
+        heading: MikaHeading,
+        walkFrame: Int? = nil,
+        strike: Int? = nil
+    ) throws -> SKTexture {
+        let renderer = ImageRenderer(
+            content: MikaSpriteArtwork(
+                isGhost: isGhost,
+                heading: heading,
+                walkFrame: walkFrame,
+                strike: strike
+            )
+        )
+        renderer.scale = 0.65
+        guard let image = renderer.cgImage else {
+            throw ArtworkError.renderFailed
+        }
+        return SKTexture(cgImage: image)
     }
 
     private enum ArtworkError: LocalizedError {
@@ -191,6 +240,20 @@ private struct AdventureHUD: View {
                 }
             }
             .font(.subheadline)
+
+            if let boss = status.boss {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(boss.name)
+                        .font(.caption.weight(.semibold))
+                    ProgressView(
+                        value: Double(boss.health),
+                        total: Double(boss.maxHealth)
+                    )
+                    .tint(.orange)
+                    .accessibilityLabel("Boss-Leben")
+                }
+                .padding(.top, 4)
+            }
         }
     }
 }
@@ -200,24 +263,123 @@ private struct AdventureControls: View {
     let status: AdventureScene.Status
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(alignment: .bottom, spacing: 12) {
             AdventureJoystick { scene.movement = $0 }
+
             Spacer(minLength: 0)
-            VStack(spacing: 6) {
-                Button("Angriff", systemImage: "bolt.fill") { scene.attack() }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Color(red: 0.07, green: 0.39, blue: 0.29))
+
+            GhostMeter(
+                percent: status.ghostPercent,
+                isGhost: status.isGhost,
+                transforming: status.transforming
+            ) { scene.transform() }
+            .frame(maxWidth: 220)
+            .padding(.bottom, 17)
+
+            Spacer(minLength: 0)
+
+            VStack(spacing: 8) {
+                if status.isGhost {
+                    Button {
+                        scene.toggleFlight()
+                    } label: {
+                        VStack(spacing: 2) {
+                            Image(
+                                systemName: status.isFlying
+                                    ? "arrow.down.to.line" : "wind"
+                            )
+                            .font(.headline)
+                            Text(status.isFlying ? "Landen" : "Fliegen")
+                                .font(.caption2.weight(.semibold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                        }
+                        .frame(width: 56, height: 56)
+                        .background(
+                            status.isFlying ? .teal : .black.opacity(0.82),
+                            in: .circle
+                        )
+                        .overlay { Circle().strokeBorder(.white.opacity(0.42)) }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(status.isFlying ? "Landen" : "Fliegen")
                     .disabled(status.transforming)
-                Button(
-                    status.isGhost ? "Mensch" : "Geisterform",
-                    systemImage: "sparkles"
-                ) { scene.transform() }
-                .buttonStyle(.bordered)
+                }
+
+                Button {
+                    scene.attack()
+                } label: {
+                    Image(systemName: "bolt.fill")
+                        .font(.title2.bold())
+                        .frame(width: 72, height: 72)
+                        .background(
+                            Color(red: 0.07, green: 0.39, blue: 0.29),
+                            in: .circle
+                        )
+                        .overlay {
+                            Circle().strokeBorder(
+                                .white.opacity(0.36),
+                                lineWidth: 2
+                            )
+                        }
+                }
+                .buttonStyle(.plain)
+                .contentShape(.circle)
+                .accessibilityLabel("Angriff")
                 .disabled(status.transforming)
             }
-            .controlSize(.large)
+            .padding(.bottom, 20)
         }
         .disabled(status.phase != .playing)
+    }
+}
+
+private struct GhostMeter: View {
+    let percent: Int
+    let isGhost: Bool
+    let transforming: Bool
+    let transform: () -> Void
+
+    private var ready: Bool { percent == 100 && !isGhost && !transforming }
+
+    var body: some View {
+        Group {
+            if ready {
+                Button(action: transform) { gauge }
+                    .buttonStyle(.plain)
+            } else {
+                gauge
+                    .accessibilityElement(children: .ignore)
+            }
+        }
+        .accessibilityLabel(
+            isGhost ? "Verbleibende Geisterkraft" : "Geisterkraft"
+        )
+        .accessibilityValue("\(percent) Prozent")
+        .accessibilityHint(ready ? "Tippen zum Verwandeln" : "")
+    }
+
+    private var gauge: some View {
+        VStack(spacing: 5) {
+            Text(
+                isGhost ? "Geisterform" : ready ? "Verwandeln" : "Geisterkraft"
+            )
+            .font(.caption.weight(.bold))
+            ProgressView(value: Double(percent), total: 100)
+                .tint(ready || isGhost ? .mint : .white)
+            Text("\(percent) %")
+                .font(.caption2.monospacedDigit())
+        }
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .padding(8)
+        .background(.black.opacity(0.7), in: .rect(cornerRadius: 12))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(
+                    ready ? .mint : .white.opacity(0.25),
+                    lineWidth: ready ? 2 : 1
+                )
+        }
     }
 }
 
@@ -232,8 +394,10 @@ private struct AdventureJoystick: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(.white.opacity(0.08))
-                .overlay { Circle().strokeBorder(.white.opacity(0.25)) }
+                .fill(.black.opacity(0.62))
+                .overlay {
+                    Circle().strokeBorder(.white.opacity(0.36), lineWidth: 2)
+                }
 
             Image(systemName: "arrow.up.and.down.and.arrow.left.and.right")
                 .font(.caption.weight(.bold))
@@ -271,12 +435,21 @@ private struct AdventureJoystick: View {
 
 private struct MikaSpriteArtwork: View {
     let isGhost: Bool
+    let heading: MikaHeading
+    let walkFrame: Int?
+    let strike: Int?
 
     var body: some View {
         Canvas { context, _ in
             var context = context
             context.translateBy(x: -56, y: -84)
-            MikaArtwork(isGhost: isGhost, time: 0).draw(in: context)
+            MikaArtwork(
+                isGhost: isGhost,
+                time: 0,
+                walkFrame: walkFrame,
+                heading: heading,
+                strike: strike
+            ).draw(in: context)
         }
         .frame(width: 288, height: 370)
     }

@@ -18,6 +18,7 @@ nonisolated struct AdventureData {
         let health: Int
         let human: Form
         let ghost: Form
+        let ghostDuration: Double
     }
 
     struct Form: Decodable {
@@ -39,6 +40,8 @@ nonisolated struct AdventureData {
         let speed: Double
         let damage: Int
         let radius: Double
+        let charge: Int
+        let bossName: String?
     }
 
     struct Level: Decodable {
@@ -46,6 +49,7 @@ nonisolated struct AdventureData {
         let floor: String
         let wall: String
         let portal: String
+        let wallHeight: Double
         let map: [String]
     }
 
@@ -65,7 +69,7 @@ nonisolated struct AdventureData {
         let levels = try decode("Levels", as: [Level].self)
         let tiles = campaign.enemies.map(\.tile)
         let reserved = ["#", ".", "P", "O"]
-        guard campaign.player.health > 0,
+        guard campaign.player.health > 0, campaign.player.ghostDuration > 0,
             [campaign.player.human, campaign.player.ghost].allSatisfy({
                 $0.speed > 0 && $0.damage > 0 && $0.range > 0 && $0.cooldown > 0
             }),
@@ -74,7 +78,8 @@ nonisolated struct AdventureData {
                 $0.tile.count == 1 && !reserved.contains($0.tile)
                     && $0.health > 0
                     && $0.speed > 0 && $0.damage > 0
-                    && (4...13).contains($0.radius)
+                    && (4...22).contains($0.radius)
+                    && (0...100).contains($0.charge)
                     && isHex($0.color)
             })
         else {
@@ -86,12 +91,18 @@ nonisolated struct AdventureData {
         for level in levels {
             let cells = level.map.flatMap { $0.map(String.init) }
             guard let width = level.map.first?.count, (3...40).contains(width),
-                (3...40).contains(level.map.count),
+                (3...64).contains(level.map.count),
                 level.map.allSatisfy({ $0.count == width }),
+                (20...55).contains(level.wallHeight),
                 [level.floor, level.wall, level.portal].allSatisfy(isHex),
                 cells.allSatisfy(allowed.contains),
                 cells.filter({ $0 == "P" }).count == 1,
-                cells.filter({ $0 == "O" }).count == 1
+                cells.filter({ $0 == "O" }).count == 1,
+                cells.filter({ tile in
+                    campaign.enemies.contains {
+                        $0.tile == tile && $0.bossName != nil
+                    }
+                }).count == 1
             else {
                 throw DataError.invalid(level.name)
             }
