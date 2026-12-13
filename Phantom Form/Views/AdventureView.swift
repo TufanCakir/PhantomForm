@@ -26,7 +26,6 @@ struct AdventureView: View {
     @State private var status: AdventureScene.Status?
     @State private var playerName = ""
     @State private var loadError: String?
-    @State private var showLab = false
 
     var body: some View {
         ZStack {
@@ -36,7 +35,7 @@ struct AdventureView: View {
             if let scene, let status {
                 SpriteView(
                     scene: scene,
-                    isPaused: showLab || scenePhase != .active
+                    isPaused: scenePhase != .active
                 )
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
@@ -44,11 +43,11 @@ struct AdventureView: View {
 
                 VStack(spacing: 10) {
                     HStack {
-                        Button("Start", systemImage: "chevron.left") {
+                        PhantomBackButton {
                             onExit()
                         }
+
                         Spacer()
-                        Button("Labor", systemImage: "flask") { showLab = true }
                     }
                     .buttonStyle(.bordered)
                     .tint(.white)
@@ -89,9 +88,6 @@ struct AdventureView: View {
         .foregroundStyle(.white)
         .tint(Color(red: 0.53, green: 1, blue: 0.77))
         .preferredColorScheme(.dark)
-        .sheet(isPresented: $showLab) {
-            ContentView(onExit: { showLab = false })
-        }
         .task {
             if let scene {
                 scene.onStatus = { status = $0 }
@@ -105,9 +101,6 @@ struct AdventureView: View {
             scene?.onStatus = nil
             scene?.onProgress = nil
             scene?.movement = .zero
-        }
-        .onChange(of: showLab) { _, isPresented in
-            if isPresented { scene?.movement = .zero }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { scene?.movement = .zero }

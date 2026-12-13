@@ -22,6 +22,7 @@ struct MenuView: View {
         case fighters = "Kämpfer"
         case game = "Spiel"
         case modes = "Spielmodus"
+        case lab = "Labor"
     }
 
     // MARK: - Storage
@@ -156,6 +157,11 @@ struct MenuView: View {
                 ) {
                     navigate(to: .main)
                 }
+                .transition(.opacity)
+            } else if page == .lab {
+                ContentView(onExit: {
+                    navigate(to: .main)
+                })
                 .transition(.opacity)
             } else {
                 menuScreen
@@ -451,6 +457,9 @@ struct MenuView: View {
         case .modes:
             modesPage
 
+        case .lab:
+            EmptyView()
+
         case .game:
             EmptyView()
         }
@@ -459,22 +468,11 @@ struct MenuView: View {
     // MARK: - Page Header
 
     private var pageHeader: some View {
-        VStack(spacing: 16) {
-            HStack(spacing: 16) {
-                Button {
+        VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                PhantomBackButton {
                     navigate(to: .main)
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.title3.bold())
-                        .foregroundStyle(Color.ghostMint)
-                        .frame(width: 48, height: 48)
-                        .background(
-                            Color.ghostSurface,
-                            in: .rect(cornerRadius: 12)
-                        )
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Hauptmenü")
 
                 Text(page.rawValue.uppercased())
                     .font(.title2.weight(.black))
@@ -487,7 +485,7 @@ struct MenuView: View {
                 .fill(LinearGradient.ghostEnergy)
                 .frame(height: 1)
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, 16)
         .padding(.vertical, 12)
     }
 
@@ -587,6 +585,7 @@ struct MenuView: View {
             compactMenuItem(.skins, icon: "tshirt", title: "Skins")
             compactMenuItem(.shop, icon: "bag", title: "Shop")
             compactMenuItem(.inventory, icon: "archivebox", title: "Items")
+            compactMenuItem(.lab, icon: "flask", title: "Lab")
             compactMenuItem(.settings, icon: "gearshape", title: "Setup")
         }
     }
