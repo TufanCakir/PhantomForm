@@ -9,6 +9,7 @@ import SwiftUI
 import UIKit
 
 struct MenuView: View {
+    let music: GameMusic
 
     // MARK: - Pages
 
@@ -23,6 +24,7 @@ struct MenuView: View {
         case game = "Spiel"
         case modes = "Spielmodus"
         case lab = "Labor"
+        case music = "Musik"
     }
 
     // MARK: - Storage
@@ -442,6 +444,9 @@ struct MenuView: View {
         case .settings:
             settingsPage
 
+        case .music:
+            MusicView(music: music)
+
         case .shop:
             shopPage
 
@@ -586,6 +591,7 @@ struct MenuView: View {
             compactMenuItem(.shop, icon: "bag", title: "Shop")
             compactMenuItem(.inventory, icon: "archivebox", title: "Items")
             compactMenuItem(.lab, icon: "flask", title: "Lab")
+            compactMenuItem(.music, icon: "music.note", title: "Music")
             compactMenuItem(.settings, icon: "gearshape", title: "Setup")
         }
     }
@@ -644,7 +650,6 @@ struct MenuView: View {
         VStack(spacing: 12) {
             menuTopBar
             menuButtons
-
             characterPreview
 
             Button {
@@ -1198,5 +1203,5 @@ private struct RosterCard: View {
 }
 
 #Preview {
-    MenuView()
+    MenuView(music: GameMusic())
 }

@@ -1111,7 +1111,7 @@ final class AdventureScene: SKScene {
 
     private func takeDamage(_ amount: Int) {
         health = max(0, health - amount)
-        invulnerability = 0.85
+        invulnerability = 1.5
         player.run(
             .sequence([
                 .fadeAlpha(to: 0.45, duration: 0.12),

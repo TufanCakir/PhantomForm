@@ -18,29 +18,29 @@ nonisolated struct DifficultyScaling {
     // MARK: - Regular Enemies
 
     var enemyHealthMultiplier: Double {
-        min(3.0, 1.0 + step * 0.12)
+        min(2.5, 1.0 + step * 0.06)
     }
 
     var enemySpeedMultiplier: Double {
-        min(1.35, 1.0 + step * 0.03)
+        min(1.25, 1.0 + step * 0.015)
     }
 
     var enemyDamageBonus: Int {
-        min(2, Int(step) / 5)
+        min(2, Int(step) / 10)
     }
 
     // MARK: - Bosses
 
     var bossHealthMultiplier: Double {
-        min(5.0, 1.0 + step * 0.18)
+        min(3.0, 1.0 + step * 0.09)
     }
 
     var bossSpeedMultiplier: Double {
-        min(1.25, 1.0 + step * 0.02)
+        min(1.20, 1.0 + step * 0.01)
     }
 
     var bossDamageBonus: Int {
-        min(2, Int(step) / 5)
+        min(2, Int(step) / 10)
     }
 
     // MARK: - Scale Enemy

@@ -1,22 +1,22 @@
 {
     "player": {
         "name": "Mika",
-        "health": 6,
+        "health": 12,
         "human": {
             "artwork": "mikaHuman",
-            "speed": 108,
-            "damage": 1,
-            "range": 48,
-            "cooldown": 0.38
+            "speed": 120,
+            "damage": 2,
+            "range": 90,
+            "cooldown": 0.30
         },
         "ghost": {
             "artwork": "mikaGhost",
-            "speed": 132,
-            "damage": 2,
-            "range": 135,
-            "cooldown": 0.48
+            "speed": 155,
+            "damage": 4,
+            "range": 200,
+            "cooldown": 0.35
         },
-        "ghostDuration": 10,
+        "ghostDuration": 15,
         "hair": {
             "style": "spiky",
             "humanColor": "1C243D",
@@ -30,22 +30,22 @@
             "style": "nova",
             "player": {
                 "name": "Nova",
-                "health": 5,
+                "health": 10,
                 "human": {
                     "artwork": "mikaHuman",
-                    "speed": 127,
-                    "damage": 1,
-                    "range": 48,
-                    "cooldown": 0.3
+                    "speed": 140,
+                    "damage": 2,
+                    "range": 85,
+                    "cooldown": 0.25
                 },
                 "ghost": {
                     "artwork": "mikaGhost",
-                    "speed": 151,
-                    "damage": 2,
-                    "range": 155,
-                    "cooldown": 0.36
+                    "speed": 175,
+                    "damage": 4,
+                    "range": 220,
+                    "cooldown": 0.30
                 },
-                "ghostDuration": 9,
+                "ghostDuration": 14,
                 "hair": {
                     "style": "braided",
                     "humanColor": "A13057",
@@ -59,22 +59,22 @@
             "style": "atlas",
             "player": {
                 "name": "Atlas",
-                "health": 8,
+                "health": 16,
                 "human": {
                     "artwork": "mikaHuman",
-                    "speed": 93,
-                    "damage": 2,
-                    "range": 48,
-                    "cooldown": 0.54
+                    "speed": 105,
+                    "damage": 3,
+                    "range": 90,
+                    "cooldown": 0.42
                 },
                 "ghost": {
                     "artwork": "mikaGhost",
-                    "speed": 110,
-                    "damage": 3,
-                    "range": 112,
-                    "cooldown": 0.59
+                    "speed": 135,
+                    "damage": 5,
+                    "range": 180,
+                    "cooldown": 0.45
                 },
-                "ghostDuration": 11,
+                "ghostDuration": 17,
                 "hair": {
                     "style": "short",
                     "humanColor": "343D32",
@@ -88,22 +88,22 @@
             "style": "nyx",
             "player": {
                 "name": "Nyx",
-                "health": 4,
+                "health": 9,
                 "human": {
                     "artwork": "mikaHuman",
-                    "speed": 138,
-                    "damage": 1,
-                    "range": 42,
-                    "cooldown": 0.24
+                    "speed": 155,
+                    "damage": 2,
+                    "range": 80,
+                    "cooldown": 0.20
                 },
                 "ghost": {
                     "artwork": "mikaGhost",
-                    "speed": 165,
-                    "damage": 2,
-                    "range": 110,
-                    "cooldown": 0.3
+                    "speed": 195,
+                    "damage": 3,
+                    "range": 190,
+                    "cooldown": 0.22
                 },
-                "ghostDuration": 8,
+                "ghostDuration": 13,
                 "hair": {
                     "style": "asymmetric",
                     "humanColor": "6546A8",
@@ -117,22 +117,22 @@
             "style": "vex",
             "player": {
                 "name": "Vex",
-                "health": 5,
+                "health": 11,
                 "human": {
                     "artwork": "mikaHuman",
-                    "speed": 102,
-                    "damage": 1,
-                    "range": 65,
-                    "cooldown": 0.4
+                    "speed": 115,
+                    "damage": 2,
+                    "range": 120,
+                    "cooldown": 0.35
                 },
                 "ghost": {
                     "artwork": "mikaGhost",
-                    "speed": 125,
-                    "damage": 2,
-                    "range": 195,
-                    "cooldown": 0.5
+                    "speed": 145,
+                    "damage": 4,
+                    "range": 280,
+                    "cooldown": 0.40
                 },
-                "ghostDuration": 12,
+                "ghostDuration": 18,
                 "hair": {
                     "style": "swept",
                     "humanColor": "22315C",
@@ -146,22 +146,22 @@
             "style": "echo",
             "player": {
                 "name": "Echo",
-                "health": 6,
+                "health": 12,
                 "human": {
                     "artwork": "mikaHuman",
-                    "speed": 110,
-                    "damage": 1,
-                    "range": 48,
-                    "cooldown": 0.44
+                    "speed": 125,
+                    "damage": 2,
+                    "range": 95,
+                    "cooldown": 0.35
                 },
                 "ghost": {
                     "artwork": "mikaGhost",
-                    "speed": 145,
-                    "damage": 2,
-                    "range": 145,
-                    "cooldown": 0.6
+                    "speed": 165,
+                    "damage": 4,
+                    "range": 230,
+                    "cooldown": 0.45
                 },
-                "ghostDuration": 16,
+                "ghostDuration": 24,
                 "hair": {
                     "style": "wild",
                     "humanColor": "285C48",
@@ -175,22 +175,22 @@
             "style": "kairo",
             "player": {
                 "name": "Kairo",
-                "health": 7,
+                "health": 14,
                 "human": {
                     "artwork": "mikaHuman",
-                    "speed": 98,
-                    "damage": 2,
-                    "range": 42,
-                    "cooldown": 0.48
+                    "speed": 110,
+                    "damage": 4,
+                    "range": 85,
+                    "cooldown": 0.45
                 },
                 "ghost": {
                     "artwork": "mikaGhost",
-                    "speed": 118,
-                    "damage": 4,
-                    "range": 95,
-                    "cooldown": 0.72
+                    "speed": 140,
+                    "damage": 7,
+                    "range": 170,
+                    "cooldown": 0.55
                 },
-                "ghostDuration": 9,
+                "ghostDuration": 15,
                 "hair": {
                     "style": "fierce",
                     "humanColor": "A13045",
@@ -204,22 +204,22 @@
             "style": "zero",
             "player": {
                 "name": "Zero",
-                "health": 9,
+                "health": 18,
                 "human": {
                     "artwork": "mikaHuman",
-                    "speed": 85,
-                    "damage": 2,
-                    "range": 50,
-                    "cooldown": 0.65
+                    "speed": 100,
+                    "damage": 3,
+                    "range": 100,
+                    "cooldown": 0.50
                 },
                 "ghost": {
                     "artwork": "mikaGhost",
-                    "speed": 105,
-                    "damage": 3,
-                    "range": 125,
-                    "cooldown": 0.68
+                    "speed": 130,
+                    "damage": 6,
+                    "range": 210,
+                    "cooldown": 0.55
                 },
-                "ghostDuration": 13,
+                "ghostDuration": 20,
                 "hair": {
                     "style": "geometric",
                     "humanColor": "B7C7D8",
