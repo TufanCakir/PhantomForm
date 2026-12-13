@@ -9,8 +9,15 @@ import SpriteKit
 import SwiftUI
 
 struct AdventureView: View {
+    var mode: GameMode = .story
+
     var startingLevel = 0
-    var skin = MikaSkin.classic
+    var fighterID = "mika"
+    var skinID = "classic"
+
+    var progress = FighterProgress()
+    var onProgress: (AdventureScene.ProgressEvent) -> Void = { _ in }
+
     let onExit: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -88,6 +95,7 @@ struct AdventureView: View {
         .task {
             if let scene {
                 scene.onStatus = { status = $0 }
+                scene.onProgress = onProgress
                 status = scene.status
             } else {
                 load()
@@ -95,6 +103,7 @@ struct AdventureView: View {
         }
         .onDisappear {
             scene?.onStatus = nil
+            scene?.onProgress = nil
             scene?.movement = .zero
         }
         .onChange(of: showLab) { _, isPresented in
@@ -112,12 +121,34 @@ struct AdventureView: View {
         VStack(spacing: 12) {
             Text(
                 phase == .finished
-                    ? "Abenteuer abgeschlossen" : "Mika wurde besiegt"
+                    ? "Abenteuer abgeschlossen" : "\(playerName) wurde besiegt"
             )
             .font(.title2.bold())
-            Button(phase == .finished ? "Neues Abenteuer" : "Level wiederholen")
-            { retry() }
-            .buttonStyle(.borderedProminent)
+            Button(
+                phase == .finished
+                    ? "Neues Abenteuer"
+                    : "Level wiederholen"
+            ) {
+
+                if phase == .finished && mode == .dungeon {
+
+                    scene?.onStatus = nil
+                    scene?.onProgress = nil
+                    scene?.movement = .zero
+
+                    scene = nil
+                    status = nil
+
+                    load()
+
+                } else {
+
+                    retry()
+                }
+            }
+            .buttonStyle(
+                GhostButtonStyle(variant: .primary)
+            )
         }
         .multilineTextAlignment(.center)
         .padding(18)
@@ -127,25 +158,38 @@ struct AdventureView: View {
 
     private func load() {
         do {
-            let data = try AdventureData.load()
+            let data = try AdventureData.load(mode: mode)
+            let chosen = data.campaign.fighters.first { $0.id == fighterID }
+            let fighter = progress.applying(
+                to: chosen?.player ?? data.campaign.player
+            )
+            let style =
+                fighterID == "mika"
+                ? data.campaign.skins.first { $0.id == skinID }?.style
+                    ?? .classic
+                : chosen?.style ?? .classic
             var textures:
                 [AdventureData.Form.Artwork: [MikaHeading: AdventureScene
                     .Poses]] = [:]
             for form in [
-                data.campaign.player.human, data.campaign.player.ghost,
+                fighter.human, fighter.ghost,
             ] {
                 let isGhost = form.artwork == .mikaGhost
                 var directions: [MikaHeading: AdventureScene.Poses] = [:]
                 for heading in MikaHeading.allCases {
                     let idle = try renderMika(
                         isGhost: isGhost,
-                        heading: heading
+                        heading: heading,
+                        style: style,
+                        hair: fighter.resolvedHair
                     )
                     let walk = try (0..<MikaArtwork.walkFrameCount).map {
                         frame in
                         try renderMika(
                             isGhost: isGhost,
                             heading: heading,
+                            style: style,
+                            hair: fighter.resolvedHair,
                             walkFrame: frame
                         )
                     }
@@ -153,6 +197,8 @@ struct AdventureView: View {
                         try renderMika(
                             isGhost: isGhost,
                             heading: heading,
+                            style: style,
+                            hair: fighter.resolvedHair,
                             strike: frame
                         )
                     }
@@ -165,14 +211,16 @@ struct AdventureView: View {
                 textures[form.artwork] = directions
             }
             let game = AdventureScene(
+                mode: mode,
                 data: data,
                 textures: textures,
                 reducedMotion: reduceMotion,
                 startingLevel: startingLevel,
-                skinTint: skin.tint
+                fighter: fighter
             )
             game.onStatus = { status = $0 }
-            playerName = data.campaign.player.name
+            game.onProgress = onProgress
+            playerName = fighter.name
             status = game.status
             scene = game
             loadError = nil
@@ -184,6 +232,8 @@ struct AdventureView: View {
     private func renderMika(
         isGhost: Bool,
         heading: MikaHeading,
+        style: FighterStyle,
+        hair: HairAppearance,
         walkFrame: Int? = nil,
         strike: Int? = nil
     ) throws -> SKTexture {
@@ -192,7 +242,9 @@ struct AdventureView: View {
                 isGhost: isGhost,
                 heading: heading,
                 walkFrame: walkFrame,
-                strike: strike
+                strike: strike,
+                style: style,
+                hair: hair
             )
         )
         renderer.scale = 0.65
@@ -259,12 +311,23 @@ private struct AdventureHUD: View {
 }
 
 private struct AdventureControls: View {
+
     let scene: AdventureScene
     let status: AdventureScene.Status
 
+    @Environment(\.verticalSizeClass)
+    private var verticalSizeClass
+
+    private var accent: Color {
+        status.isGhost ? .phantomForm : .ghostMint
+    }
+
     var body: some View {
         HStack(alignment: .bottom, spacing: 12) {
-            AdventureJoystick { scene.movement = $0 }
+
+            AdventureJoystick(accent: accent) {
+                scene.movement = $0
+            }
 
             Spacer(minLength: 0)
 
@@ -272,111 +335,183 @@ private struct AdventureControls: View {
                 percent: status.ghostPercent,
                 isGhost: status.isGhost,
                 transforming: status.transforming
-            ) { scene.transform() }
+            ) {
+                scene.transform()
+            }
             .frame(maxWidth: 220)
             .padding(.bottom, 17)
 
             Spacer(minLength: 0)
 
-            VStack(spacing: 8) {
-                if status.isGhost {
-                    Button {
-                        scene.toggleFlight()
-                    } label: {
-                        VStack(spacing: 2) {
-                            Image(
-                                systemName: status.isFlying
-                                    ? "arrow.down.to.line" : "wind"
-                            )
-                            .font(.headline)
-                            Text(status.isFlying ? "Landen" : "Fliegen")
-                                .font(.caption2.weight(.semibold))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                        }
-                        .frame(width: 56, height: 56)
-                        .background(
-                            status.isFlying ? .teal : .black.opacity(0.82),
-                            in: .circle
-                        )
-                        .overlay { Circle().strokeBorder(.white.opacity(0.42)) }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(status.isFlying ? "Landen" : "Fliegen")
-                    .disabled(status.transforming)
-                }
-
-                Button {
-                    scene.attack()
-                } label: {
-                    Image(systemName: "bolt.fill")
-                        .font(.title2.bold())
-                        .frame(width: 72, height: 72)
-                        .background(
-                            Color(red: 0.07, green: 0.39, blue: 0.29),
-                            in: .circle
-                        )
-                        .overlay {
-                            Circle().strokeBorder(
-                                .white.opacity(0.36),
-                                lineWidth: 2
-                            )
-                        }
-                }
-                .buttonStyle(.plain)
-                .contentShape(.circle)
-                .accessibilityLabel("Angriff")
-                .disabled(status.transforming)
-            }
-            .padding(.bottom, 20)
+            actionButtons
         }
         .disabled(status.phase != .playing)
+    }
+
+    // MARK: - Action Buttons
+
+    private var actionButtons: some View {
+        VStack(spacing: 8) {
+
+            if status.isGhost {
+                ghostAbilities
+            }
+
+            GameplayButton(
+                icon: "attack",
+                label: "Angriff",
+                accent: accent,
+                size: 72
+            ) {
+                scene.attack()
+            }
+            .disabled(status.transforming)
+        }
+        .padding(.bottom, 20)
+    }
+
+    // MARK: - Ghost Abilities
+
+    private var ghostAbilities: some View {
+
+        let layout =
+            verticalSizeClass == .compact
+            ? AnyLayout(HStackLayout(spacing: 8))
+            : AnyLayout(VStackLayout(spacing: 8))
+
+        return layout {
+
+            GameplayButton(
+                icon: status.isInvisible
+                    ? "visible"
+                    : "invisible",
+                label: status.isInvisible
+                    ? "Sichtbar werden"
+                    : "Unsichtbar werden",
+                accent: .ghostViolet,
+                size: 52,
+                active: status.isInvisible
+            ) {
+                scene.toggleInvisibility()
+            }
+
+            GameplayButton(
+                icon: status.isFlying
+                    ? "land"
+                    : "flight",
+                label: status.isFlying
+                    ? "Landen"
+                    : "Fliegen",
+                accent: .ghostCyan,
+                size: 52,
+                active: status.isFlying
+            ) {
+                scene.toggleFlight()
+            }
+        }
+        .disabled(status.transforming)
     }
 }
 
 private struct GhostMeter: View {
+
     let percent: Int
     let isGhost: Bool
     let transforming: Bool
     let transform: () -> Void
 
-    private var ready: Bool { percent == 100 && !isGhost && !transforming }
+    private var ready: Bool {
+        percent == 100 && !isGhost && !transforming
+    }
+
+    private var accent: Color {
+        if transforming {
+            return .transformation
+        }
+
+        if isGhost && percent <= 15 {
+            return .healthColor
+        }
+
+        if ready || isGhost {
+            return .ghostCyan
+        }
+
+        return .ghostWhite
+    }
 
     var body: some View {
         Group {
             if ready {
-                Button(action: transform) { gauge }
-                    .buttonStyle(.plain)
+                Button(action: transform) {
+                    gauge
+                }
+                .buttonStyle(.plain)
             } else {
                 gauge
                     .accessibilityElement(children: .ignore)
             }
         }
         .accessibilityLabel(
-            isGhost ? "Verbleibende Geisterkraft" : "Geisterkraft"
+            isGhost
+                ? "Verbleibende Geisterkraft"
+                : "Geisterkraft"
         )
         .accessibilityValue("\(percent) Prozent")
-        .accessibilityHint(ready ? "Tippen zum Verwandeln" : "")
+        .accessibilityHint(
+            ready ? "Tippen zum Verwandeln" : ""
+        )
     }
 
     private var gauge: some View {
-        VStack(spacing: 5) {
+        VStack(spacing: 6) {
             Text(
-                isGhost ? "Geisterform" : ready ? "Verwandeln" : "Geisterkraft"
+                transforming
+                    ? "Transformation"
+                    : isGhost
+                        ? "Geisterform"
+                        : ready
+                            ? "Verwandeln"
+                            : "Geisterkraft"
             )
             .font(.caption.weight(.bold))
-            ProgressView(value: Double(percent), total: 100)
-                .tint(ready || isGhost ? .mint : .white)
+            .foregroundStyle(accent)
+
+            GeometryReader { geometry in
+                let progress =
+                    CGFloat(
+                        min(max(percent, 0), 100)
+                    ) / 100
+
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Color.ghostBorder)
+
+                    Capsule()
+                        .fill(accent)
+                        .frame(
+                            width: geometry.size.width * progress
+                        )
+                }
+            }
+            .frame(height: 5)
+
             Text("\(percent) %")
                 .font(.caption2.monospacedDigit())
+                .foregroundStyle(Color.titleColor)
         }
         .frame(maxWidth: .infinity, minHeight: 44)
-        .padding(8)
-        .background(.black.opacity(0.7), in: .rect(cornerRadius: 12))
+        .padding(10)
+        .background(
+            Color.ghostSurface.opacity(0.92),
+            in: .rect(cornerRadius: 12)
+        )
         .overlay {
             RoundedRectangle(cornerRadius: 12)
                 .strokeBorder(
-                    ready ? .mint : .white.opacity(0.25),
+                    ready || isGhost
+                        ? accent
+                        : Color.ghostBorder,
                     lineWidth: ready ? 2 : 1
                 )
         }
@@ -384,71 +519,180 @@ private struct GhostMeter: View {
 }
 
 private struct AdventureJoystick: View {
+
+    var accent: Color = .ghostMint
+
     let onMove: (CGVector) -> Void
 
     @GestureState private var dragging = false
     @State private var displacement = CGSize.zero
 
-    private let radius: CGFloat = 38
+    private let size: CGFloat = 112
+    private let radius: CGFloat = 34
+    private let deadzone: CGFloat = 0.15
 
     var body: some View {
         ZStack {
-            Circle()
-                .fill(.black.opacity(0.62))
-                .overlay {
-                    Circle().strokeBorder(.white.opacity(0.36), lineWidth: 2)
-                }
-
-            Image(systemName: "arrow.up.and.down.and.arrow.left.and.right")
-                .font(.caption.weight(.bold))
-                .frame(width: 38, height: 38)
-                .background(.white.opacity(0.19), in: .circle)
-                .offset(displacement)
+            base
+            directionMarkers
+            thumb
         }
-        .frame(width: 112, height: 112)
+        .frame(width: size, height: size)
         .contentShape(.circle)
         .gesture(
             DragGesture(minimumDistance: 0)
-                .updating($dragging) { _, active, _ in active = true }
+                .updating($dragging) { _, active, _ in
+                    active = true
+                }
                 .onChanged { gesture in
-                    let x = gesture.location.x - 56
-                    let y = gesture.location.y - 56
-                    let scale = radius / max(radius, hypot(x, y))
-                    displacement = CGSize(width: x * scale, height: y * scale)
-                    onMove(
-                        CGVector(
-                            dx: displacement.width / radius,
-                            dy: -displacement.height / radius
-                        )
-                    )
+                    updateMovement(at: gesture.location)
+                }
+                .onEnded { _ in
+                    reset()
                 }
         )
         .onChange(of: dragging) { _, active in
             if !active {
-                displacement = .zero
-                onMove(.zero)
+                reset()
             }
+        }
+        .onDisappear {
+            reset()
         }
         .accessibilityLabel("Joystick zum Bewegen")
     }
+
+    // MARK: - Base
+
+    private var base: some View {
+        ZStack {
+            Circle()
+                .fill(Color.ghostSurface.opacity(0.92))
+
+            Circle()
+                .strokeBorder(
+                    dragging ? accent.opacity(0.6) : Color.ghostBorder,
+                    lineWidth: 1.5
+                )
+
+            Circle()
+                .strokeBorder(
+                    Color.ghostBorder,
+                    style: StrokeStyle(
+                        lineWidth: 1,
+                        dash: [3, 5]
+                    )
+                )
+                .padding(18)
+        }
+    }
+
+    // MARK: - Direction Markers
+
+    private var directionMarkers: some View {
+        ForEach(0..<4) { index in
+            Capsule()
+                .fill(Color.secondaryText)
+                .frame(width: 8, height: 3)
+                .offset(y: -47)
+                .rotationEffect(
+                    .degrees(Double(index) * 90)
+                )
+        }
+    }
+
+    // MARK: - Thumb
+
+    private var thumb: some View {
+        ZStack {
+            Circle()
+                .fill(Color.ghostSurfaceElevated)
+
+            Circle()
+                .strokeBorder(
+                    accent.opacity(dragging ? 1 : 0.65),
+                    lineWidth: 2
+                )
+
+            PhantomIcon(
+                name: "joystick",
+                size: 22,
+                lineWidth: 2
+            )
+            .foregroundStyle(accent)
+        }
+        .frame(width: 40, height: 40)
+        .offset(displacement)
+    }
+
+    // MARK: - Movement
+
+    private func updateMovement(at location: CGPoint) {
+        let x = location.x - size / 2
+        let y = location.y - size / 2
+
+        let distance = hypot(x, y)
+
+        guard distance > 0 else {
+            reset()
+            return
+        }
+
+        let clampedDistance = min(distance, radius)
+
+        let directionX = x / distance
+        let directionY = y / distance
+
+        displacement = CGSize(
+            width: directionX * clampedDistance,
+            height: directionY * clampedDistance
+        )
+
+        let normalized = clampedDistance / radius
+
+        guard normalized > deadzone else {
+            onMove(.zero)
+            return
+        }
+
+        let strength =
+            (normalized - deadzone) / (1 - deadzone)
+
+        onMove(
+            CGVector(
+                dx: directionX * strength,
+                dy: -directionY * strength
+            )
+        )
+    }
+
+    private func reset() {
+        displacement = .zero
+        onMove(.zero)
+    }
 }
 
-private struct MikaSpriteArtwork: View {
+struct MikaSpriteArtwork: View {
     let isGhost: Bool
     let heading: MikaHeading
     let walkFrame: Int?
     let strike: Int?
+    var style: FighterStyle = .classic
+    var hair: HairAppearance = .standard
 
     var body: some View {
         Canvas { context, _ in
             var context = context
-            context.translateBy(x: -56, y: -84)
+            context.translateBy(x: -56, y: -54)
+            context.scaleBy(x: 1, y: 0.94)
             MikaArtwork(
                 isGhost: isGhost,
                 time: 0,
                 walkFrame: walkFrame,
                 heading: heading,
-                strike: strike
+                strike: strike,
+                style: style,
+                hair: hair
             ).draw(in: context)
         }
         .frame(width: 288, height: 370)

@@ -1,0 +1,239 @@
+[
+    {
+        "tile": "w",
+        "color": "AA90FF",
+        "health": 2,
+        "speed": 45,
+        "damage": 1,
+        "radius": 10,
+        "charge": 25
+    },
+    {
+        "tile": "s",
+        "color": "FF8C96",
+        "health": 1,
+        "speed": 76,
+        "damage": 1,
+        "radius": 8,
+        "charge": 25
+    },
+    {
+        "tile": "b",
+        "color": "63EBD3",
+        "health": 5,
+        "speed": 34,
+        "damage": 2,
+        "radius": 13,
+        "charge": 25
+    },
+    {
+        "tile": "L",
+        "color": "83ECD2",
+        "health": 13,
+        "speed": 39,
+        "damage": 2,
+        "radius": 20,
+        "charge": 0,
+        "bossName": "Laborwächter"
+    },
+    {
+        "tile": "K",
+        "color": "F3A5FF",
+        "health": 16,
+        "speed": 42,
+        "damage": 2,
+        "radius": 20,
+        "charge": 0,
+        "bossName": "Kristallkoloss"
+    },
+    {
+        "tile": "N",
+        "color": "DFEB85",
+        "health": 18,
+        "speed": 46,
+        "damage": 2,
+        "radius": 20,
+        "charge": 0,
+        "bossName": "Nebelregent"
+    },
+    {
+        "tile": "R",
+        "color": "4D8DFF",
+        "health": 20,
+        "speed": 40,
+        "damage": 2,
+        "radius": 18,
+        "charge": 0,
+        "bossName": "Experiment Zero",
+        "bossProfile": {
+            "range": 45,
+            "windup": 0.8,
+            "cooldown": 1.4
+        }
+    },
+    {
+        "tile": "C",
+        "color": "00FF88",
+        "health": 22,
+        "speed": 43,
+        "damage": 2,
+        "radius": 18,
+        "charge": 0,
+        "bossName": "Spectral Crawler",
+        "bossProfile": {
+            "range": 38,
+            "windup": 0.6,
+            "cooldown": 1.1
+        }
+    },
+    {
+        "tile": "G",
+        "color": "8494AB",
+        "health": 24,
+        "speed": 46,
+        "damage": 2,
+        "radius": 18,
+        "charge": 0,
+        "bossName": "Grave Phantom",
+        "bossProfile": {
+            "range": 55,
+            "windup": 1,
+            "cooldown": 1.6
+        }
+    },
+    {
+        "tile": "S",
+        "color": "A78BFA",
+        "health": 26,
+        "speed": 49,
+        "damage": 2,
+        "radius": 19,
+        "charge": 0,
+        "bossName": "Soul Keeper",
+        "bossProfile": {
+            "range": 60,
+            "windup": 0.9,
+            "cooldown": 1.5
+        }
+    },
+    {
+        "tile": "E",
+        "color": "63EBD3",
+        "health": 28,
+        "speed": 52,
+        "damage": 2,
+        "radius": 19,
+        "charge": 0,
+        "bossName": "Ectoplasm Titan",
+        "bossProfile": {
+            "range": 65,
+            "windup": 1.1,
+            "cooldown": 1.8
+        }
+    },
+    {
+        "tile": "D",
+        "color": "00E5FF",
+        "health": 30,
+        "speed": 40,
+        "damage": 2,
+        "radius": 19,
+        "charge": 0,
+        "bossName": "Dimension Breaker",
+        "bossProfile": {
+            "range": 55,
+            "windup": 0.7,
+            "cooldown": 1.2
+        }
+    },
+    {
+        "tile": "W",
+        "color": "87FFC4",
+        "health": 32,
+        "speed": 43,
+        "damage": 2,
+        "radius": 20,
+        "charge": 0,
+        "bossName": "Ghost Monarch",
+        "bossProfile": {
+            "range": 60,
+            "windup": 0.8,
+            "cooldown": 1.3
+        }
+    },
+    {
+        "tile": "F",
+        "color": "6546A8",
+        "health": 35,
+        "speed": 46,
+        "damage": 2,
+        "radius": 20,
+        "charge": 0,
+        "bossName": "Phantom King",
+        "bossProfile": {
+            "range": 65,
+            "windup": 0.9,
+            "cooldown": 1.4
+        }
+    },
+    {
+        "tile": "M",
+        "color": "D5FFF5",
+        "health": 38,
+        "speed": 49,
+        "damage": 2,
+        "radius": 20,
+        "charge": 0,
+        "bossName": "Soul Reaper",
+        "bossProfile": {
+            "range": 50,
+            "windup": 0.6,
+            "cooldown": 1
+        }
+    },
+    {
+        "tile": "V",
+        "color": "FF5470",
+        "health": 40,
+        "speed": 52,
+        "damage": 2,
+        "radius": 21,
+        "charge": 0,
+        "bossName": "Void Phantom",
+        "bossProfile": {
+            "range": 70,
+            "windup": 0.9,
+            "cooldown": 1.4
+        }
+    },
+    {
+        "tile": "A",
+        "color": "DEB4FF",
+        "health": 44,
+        "speed": 40,
+        "damage": 2,
+        "radius": 21,
+        "charge": 0,
+        "bossName": "Astral Overlord",
+        "bossProfile": {
+            "range": 75,
+            "windup": 1,
+            "cooldown": 1.3
+        }
+    },
+    {
+        "tile": "X",
+        "color": "00E5FF",
+        "health": 48,
+        "speed": 43,
+        "damage": 2,
+        "radius": 21,
+        "charge": 0,
+        "bossName": "Ghost Sovereign",
+        "bossProfile": {
+            "range": 85,
+            "windup": 1.1,
+            "cooldown": 1.2
+        }
+    }
+]

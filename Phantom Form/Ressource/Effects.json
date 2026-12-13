@@ -1,0 +1,42 @@
+{
+    "shotTrail": {
+        "color": "00E5FF",
+        "rate": 80,
+        "count": 0,
+        "lifetime": 0.16,
+        "speed": 24,
+        "scale": 0.20
+    },
+    "impact": {
+        "color": "87FFC4",
+        "rate": 280,
+        "count": 20,
+        "lifetime": 0.22,
+        "speed": 95,
+        "scale": 0.28
+    },
+    "flightTrail": {
+        "color": "00FF88",
+        "rate": 20,
+        "count": 0,
+        "lifetime": 0.32,
+        "speed": 12,
+        "scale": 0.24
+    },
+    "wallBurst": {
+        "color": "A78BFA",
+        "rate": 240,
+        "count": 18,
+        "lifetime": 0.25,
+        "speed": 65,
+        "scale": 0.26
+    },
+    "transformation": {
+        "color": "D5FFF5",
+        "rate": 320,
+        "count": 24,
+        "lifetime": 0.35,
+        "speed": 85,
+        "scale": 0.25
+    }
+}

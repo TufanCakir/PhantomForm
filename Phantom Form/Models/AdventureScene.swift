@@ -35,6 +35,7 @@ final class AdventureScene: SKScene {
         let phase: Phase
         let ghostPercent: Int
         let isFlying: Bool
+        let isInvisible: Bool
         let boss: BossStatus?
     }
 
@@ -89,8 +90,15 @@ final class AdventureScene: SKScene {
 
     var movement = CGVector.zero
     var onStatus: ((Status) -> Void)?
+    enum ProgressEvent {
+        case defeatedEnemy(isBoss: Bool)
+        case leftLevel(number: Int)
+    }
+
+    var onProgress: ((ProgressEvent) -> Void)?
 
     private let data: AdventureData
+    private let mode: GameMode
     struct Poses {
         let idle: SKTexture
         let walk: [SKTexture]
@@ -103,17 +111,23 @@ final class AdventureScene: SKScene {
     private var heading = MikaHeading.front
     private var facesLeft = false
     private let reducedMotion: Bool
+    private let effects: CombatEffects
+    private let ghostShader = CombatEffects.ghostShader()
+    private var flightTrail: SKEmitterNode?
+    private var wasInsideWall = false
     private let world = SKNode()
     private let followCamera = SKCameraNode()
     private let player = GroundNode()
     private let artwork = SKSpriteNode()
-    private let skinTint: SKColor
+    private let fighter: AdventureData.Player
     private let portalAnchor = GroundNode()
     private let portal = SKShapeNode(ellipseOf: CGSize(width: 24, height: 36))
     private var walkable = Set<Cell>()
     private var phaseable = Set<Cell>()
     private var lastSafeGround = CGPoint.zero
     private var isFlying = false
+    private var isInvisible = false
+    private let invisibilityShader: SKShader
     private var lift: CGFloat = 0
     private var enemies: [Opponent] = []
     private var distance: [Cell: Int] = [:]
@@ -144,46 +158,60 @@ final class AdventureScene: SKScene {
             }
         let percent =
             isGhost
-            ? Int(ceil(100 * ghostTime / data.campaign.player.ghostDuration))
+            ? Int(ceil(100 * ghostTime / fighter.ghostDuration))
             : ghostCharge
         return Status(
             level: data.levels[levelIndex].name,
             levelNumber: levelIndex + 1,
             levelCount: data.levels.count,
             health: health,
-            maxHealth: data.campaign.player.health,
+            maxHealth: fighter.health,
             enemies: enemies.count,
             isGhost: isGhost,
             transforming: transforming,
             phase: phase,
             ghostPercent: percent,
             isFlying: isFlying,
+            isInvisible: isInvisible,
             boss: boss
         )
     }
 
     private var form: AdventureData.Form {
-        isGhost ? data.campaign.player.ghost : data.campaign.player.human
+        isGhost ? fighter.ghost : fighter.human
     }
 
     init(
+        mode: GameMode = .story,
         data: AdventureData,
         textures: [AdventureData.Form.Artwork: [MikaHeading: Poses]],
         reducedMotion: Bool,
         startingLevel: Int = 0,
-        skinTint: SKColor = .white
+        fighter: AdventureData.Player? = nil
     ) {
         self.data = data
         self.textures = textures
         self.reducedMotion = reducedMotion
-        self.skinTint = skinTint
+        effects = CombatEffects(reducedMotion: reducedMotion)
+        invisibilityShader = CombatEffects.invisibilityShader(
+            reducedMotion: reducedMotion
+        )
+        let fighter = fighter ?? data.campaign.player
+        self.fighter = fighter
         levelIndex = min(max(0, startingLevel), data.levels.count - 1)
-        health = data.campaign.player.health
+        health = fighter.health
+        self.mode = mode
         super.init(size: CGSize(width: 360, height: 480))
+
         scaleMode = .resizeFill
+
         addChild(world)
         addChild(followCamera)
+
         camera = followCamera
+
+        updateCameraScale()
+
         player.addChild(artwork)
         artwork.zPosition = 1
         portalAnchor.addChild(portal)
@@ -198,7 +226,7 @@ final class AdventureScene: SKScene {
     required init?(coder: NSCoder) { nil }
 
     func retry() {
-        health = data.campaign.player.health
+        health = fighter.health
         if phase == .finished {
             levelIndex = 0
         }
@@ -219,8 +247,28 @@ final class AdventureScene: SKScene {
         publish()
     }
 
+    func toggleInvisibility() {
+        guard phase == .playing, isGhost, !transforming else { return }
+        isInvisible.toggle()
+
+        if isInvisible {
+            // Lose the current target and cancel attacks that were still being aimed.
+            for index in enemies.indices {
+                enemies[index].engaged = false
+                enemies[index].pulseMarker?.removeFromParent()
+                enemies[index].pulseMarker = nil
+                enemies[index].pulseTime = 0
+            }
+        }
+
+        updateGhostAppearance()
+        publish()
+    }
+
     private func changeForm(toGhost: Bool) {
         if !toGhost {
+            isInvisible = false
+            updateGhostAppearance()
             if !canStand(at: player.groundPosition, radius: 8) {
                 player.groundPosition = lastSafeGround
             }
@@ -238,7 +286,7 @@ final class AdventureScene: SKScene {
         attackAnimation = 0
         updatePose(distance: 0)
         let nextForm =
-            toGhost ? data.campaign.player.ghost : data.campaign.player.human
+            toGhost ? fighter.ghost : fighter.human
         let reveal = SKCropNode()
         reveal.position = artwork.position
         reveal.zPosition = 1
@@ -248,8 +296,7 @@ final class AdventureScene: SKScene {
             size: artwork.size
         )
         nextArtwork.xScale = artwork.xScale
-        nextArtwork.color = artwork.color
-        nextArtwork.colorBlendFactor = artwork.colorBlendFactor
+        if toGhost { nextArtwork.shader = ghostShader }
         reveal.addChild(nextArtwork)
         let mask = SKSpriteNode(
             color: .white,
@@ -295,7 +342,12 @@ final class AdventureScene: SKScene {
 
     private func finishFormChange(toGhost: Bool) {
         isGhost = toGhost
-        ghostTime = toGhost ? data.campaign.player.ghostDuration : 0
+        effects.burst(
+            .transformation,
+            at: Self.project(player.groundPosition, height: 15),
+            in: world
+        )
+        ghostTime = toGhost ? fighter.ghostDuration : 0
         updateArtwork()
     }
 
@@ -337,12 +389,15 @@ final class AdventureScene: SKScene {
             )
             end = Self.project(node.groundPosition, height: 10)
             enemies[target].health -= form.damage
-            enemies[target].engaged = true
+            if !isInvisible { enemies[target].engaged = true }
             if enemies[target].health <= 0 {
                 let defeated = enemies.remove(at: target)
                 if !isGhost {
                     ghostCharge = min(100, ghostCharge + defeated.spec.charge)
                 }
+                onProgress?(
+                    .defeatedEnemy(isBoss: defeated.spec.bossName != nil)
+                )
                 defeated.pulseMarker?.removeFromParent()
                 node.removeFromParent()
                 updatePortal()
@@ -384,26 +439,56 @@ final class AdventureScene: SKScene {
         )
 
         if isGhost {
-            let projectile = SKShapeNode(circleOfRadius: 4)
-            projectile.fillColor = .white
-            projectile.strokeColor = .green
-            projectile.glowWidth = 5
-            projectile.position = origin
-            projectile.zPosition = flash.zPosition + 1
-            world.addChild(projectile)
-            projectile.run(
-                .sequence([
-                    .follow(
-                        trace,
-                        asOffset: false,
-                        orientToPath: false,
-                        duration: 0.14
-                    ),
-                    .fadeOut(withDuration: 0.07),
-                    .removeFromParent(),
-                ])
+            launchGhostProjectile(
+                from: origin,
+                to: end,
+                along: trace,
+                hit: target != nil
             )
         }
+    }
+
+    private func launchGhostProjectile(
+        from origin: CGPoint,
+        to end: CGPoint,
+        along path: CGPath,
+        hit: Bool
+    ) {
+        let projectile = SKNode()
+        projectile.position = origin
+        projectile.zPosition = 3_120
+
+        let core = SKShapeNode(circleOfRadius: 4)
+        core.fillColor = .white
+        core.strokeColor = .green
+        core.glowWidth = 5
+        projectile.addChild(core)
+
+        let trail = effects.emitter(for: .shotTrail, target: world)
+        if let trail { projectile.addChild(trail) }
+        world.addChild(projectile)
+
+        projectile.run(
+            .sequence([
+                .follow(
+                    path,
+                    asOffset: false,
+                    orientToPath: false,
+                    duration: 0.14
+                ),
+                .run { [weak self, weak trail, weak core] in
+                    core?.removeFromParent()
+                    trail?.particleBirthRate = 0
+                    guard let self, hit else { return }
+                    self.effects.burst(.impact, at: end, in: self.world)
+                },
+                .wait(
+                    forDuration: (trail?.particleLifetime ?? 0)
+                        + (trail?.particleLifetimeRange ?? 0)
+                ),
+                .removeFromParent(),
+            ])
+        )
     }
 
     override func update(_ currentTime: TimeInterval) {
@@ -463,8 +548,32 @@ final class AdventureScene: SKScene {
         lift +=
             (targetLift - lift) * (reducedMotion ? 1 : 1 - exp(-10 * elapsed))
         artwork.position.y = 14 + lift
+        updateGhostEffects()
         if isGhost { player.zPosition = 3_100 }
-        updateCamera(elapsed: elapsed)
+        updateCamera()
+        if !isInvisible { updateEnemies(elapsed: elapsed) }
+        guard phase == .playing else { return }
+
+        if enemies.isEmpty,
+            separation(player.groundPosition, portalAnchor.groundPosition) < 14
+        {
+            onProgress?(.leftLevel(number: levelIndex + 1))
+            if levelIndex + 1 == data.levels.count {
+                stopFlightTrail()
+                isInvisible = false
+                updateGhostAppearance()
+                phase = .finished
+                movement = .zero
+                publish()
+            } else {
+                levelIndex += 1
+                health = fighter.health
+                loadLevel()
+            }
+        }
+    }
+
+    private func updateEnemies(elapsed: TimeInterval) {
         let playerCell = Cell(player.groundPosition)
         if routedFrom != playerCell {
             routeEnemies(from: playerCell)
@@ -493,24 +602,60 @@ final class AdventureScene: SKScene {
 
             if phase != .playing { return }
         }
+    }
 
-        if enemies.isEmpty,
-            separation(player.groundPosition, portalAnchor.groundPosition) < 14
-        {
-            if levelIndex + 1 == data.levels.count {
-                phase = .finished
-                movement = .zero
-                publish()
-            } else {
-                levelIndex += 1
-                health = data.campaign.player.health
-                loadLevel()
-            }
+    private func updateGhostEffects() {
+        let insideWall =
+            isGhost && !walkable.contains(Cell(player.groundPosition))
+        if isGhost, wasInsideWall, !insideWall {
+            effects.burst(
+                .wallBurst,
+                at: Self.project(player.groundPosition, height: 12 + lift),
+                in: world
+            )
         }
+        wasInsideWall = insideWall
+
+        if isGhost, isFlying, !transforming {
+            if flightTrail == nil,
+                let trail = effects.emitter(for: .flightTrail, target: world)
+            {
+                trail.position = Self.project(
+                    player.groundPosition,
+                    height: lift + 6
+                )
+                world.addChild(trail)
+                flightTrail = trail
+            }
+            flightTrail?.position = Self.project(
+                player.groundPosition,
+                height: lift + 6
+            )
+        } else {
+            stopFlightTrail()
+        }
+    }
+
+    private func stopFlightTrail() {
+        guard let trail = flightTrail else { return }
+        trail.particleBirthRate = 0
+        trail.run(
+            .sequence([
+                .wait(
+                    forDuration: trail.particleLifetime
+                        + trail.particleLifetimeRange
+                ),
+                .removeFromParent(),
+            ])
+        )
+        flightTrail = nil
     }
 
     private func loadLevel() {
         world.removeAllChildren()
+        flightTrail = nil
+        wasInsideWall = false
+        isInvisible = false
         player.removeAllActions()
         player.children.forEach { child in
             if child === artwork { return }
@@ -542,8 +687,20 @@ final class AdventureScene: SKScene {
         let level = data.levels[levelIndex]
         let floor = color(level.floor)
         let wall = color(level.wall)
+
+        let scaling = DifficultyScaling(
+            level: levelIndex + 1
+        )
+
         let enemyTypes = Dictionary(
-            uniqueKeysWithValues: data.campaign.enemies.map { ($0.tile, $0) }
+            uniqueKeysWithValues: data.campaign.enemies.map { enemy in
+                let spec =
+                    mode == .dungeon
+                    ? scaling.scale(enemy)
+                    : enemy
+
+                return (enemy.tile, spec)
+            }
         )
         let rows = level.map.reversed().map(Array.init)
         for (row, tiles) in rows.enumerated() {
@@ -623,26 +780,30 @@ final class AdventureScene: SKScene {
 
     override func didChangeSize(_ oldSize: CGSize) {
         super.didChangeSize(oldSize)
-        updateCamera()
+        updateCameraScale()
     }
 
-    private func updateCamera(elapsed: TimeInterval? = nil) {
-        guard size.width > 0, size.height > 0 else { return }
-        followCamera.setScale(min(245 / size.width, 290 / size.height))
-        let target = Self.project(
-            player.groundPosition,
-            height: 28 + lift * 0.6
-        )
-        let blend = reducedMotion ? 1 : elapsed.map { 1 - exp(-8 * $0) } ?? 1
-        followCamera.position.x += (target.x - followCamera.position.x) * blend
-        followCamera.position.y += (target.y - followCamera.position.y) * blend
-
-        if !reducedMotion, abs(movement.dx) > 0.1 {
-            let tilt = -0.15 * movement.dx
-            followCamera.zRotation += (tilt - followCamera.zRotation) * blend
-        } else {
-            followCamera.zRotation *= 1 - blend
+    private func updateCameraScale() {
+        guard size.width > 0, size.height > 0 else {
+            return
         }
+
+        let isLandscape = size.width > size.height
+
+        let visibleHeight: CGFloat = isLandscape ? 245 : 420
+
+        followCamera.setScale(visibleHeight / size.height)
+    }
+
+    // MARK: - Camera
+
+    private func updateCamera() {
+        followCamera.zRotation = 0
+
+        followCamera.position = Self.project(
+            player.groundPosition,
+            height: 28
+        )
     }
 
     private func drawFloor(at cell: Cell, color: SKColor) {
@@ -757,46 +918,88 @@ final class AdventureScene: SKScene {
     ) {
         let enemy = enemies[index]
         let origin = enemy.node.groundPosition
-        let range: CGFloat = 43
+
+        let profile = enemy.spec.bossProfile ?? .standard
+
+        let range = CGFloat(profile.range)
+
+        // MARK: - Execute Attack
+
         if let marker = enemy.pulseMarker {
+
             enemies[index].pulseTime -= elapsed
-            guard enemies[index].pulseTime <= 0 else { return }
+
+            guard enemies[index].pulseTime <= 0 else {
+                return
+            }
+
             enemies[index].pulseMarker = nil
-            enemies[index].pulseTime = 1.3
+            enemies[index].pulseTime = profile.cooldown
+
             marker.fillColor = .red.withAlphaComponent(0.55)
+
             marker.run(
-                .sequence([.fadeOut(withDuration: 0.25), .removeFromParent()])
+                .sequence([
+                    .fadeOut(withDuration: 0.25),
+                    .removeFromParent(),
+                ])
             )
+
             if invulnerability <= 0,
                 separation(origin, player.groundPosition) <= range,
                 clearPath(to: origin)
             {
+
                 takeDamage(enemy.spec.damage)
             }
+
             return
         }
 
-        enemies[index].pulseTime = max(0, enemy.pulseTime - elapsed)
+        // MARK: - Cooldown
+
+        enemies[index].pulseTime = max(
+            0,
+            enemy.pulseTime - elapsed
+        )
+
+        // MARK: - Prepare Attack
+
         if separation(origin, player.groundPosition) <= range,
             clearPath(to: origin)
         {
-            guard enemies[index].pulseTime == 0 else { return }
+
+            guard enemies[index].pulseTime == 0 else {
+                return
+            }
+
             let marker = SKShapeNode(
                 ellipseOf: CGSize(
                     width: range * 2,
                     height: range * 2 * Self.pitch
                 )
             )
+
+            let accent = color(enemy.spec.color)
+
             marker.position = Self.project(origin)
             marker.zPosition = 1
-            marker.strokeColor = .orange
+            marker.strokeColor = accent
             marker.lineWidth = 2
-            marker.fillColor = .orange.withAlphaComponent(0.24)
+            marker.fillColor = accent.withAlphaComponent(0.24)
+
             world.addChild(marker)
+
             enemies[index].pulseMarker = marker
-            enemies[index].pulseTime = 0.72
+            enemies[index].pulseTime = profile.windup
+
         } else {
-            moveEnemy(enemy, toward: playerCell, elapsed: elapsed)
+
+            moveEnemy(
+                enemy,
+                toward: playerCell,
+                elapsed: elapsed
+            )
         }
     }
 
@@ -916,6 +1119,7 @@ final class AdventureScene: SKScene {
             ])
         )
         if health == 0 {
+            stopFlightTrail()
             phase = .defeated
             movement = .zero
         }
@@ -957,12 +1161,17 @@ final class AdventureScene: SKScene {
         artwork.xScale = facesLeft ? -1 : 1
     }
 
+    private func updateGhostAppearance() {
+        artwork.shader =
+            isInvisible ? invisibilityShader : (isGhost ? ghostShader : nil)
+    }
+
     private func updateArtwork() {
+        updateGhostAppearance()
+        artwork.alpha = 1
         walkDistance = 0
         attackAnimation = 0
         updatePose(distance: 0)
-        artwork.color = skinTint
-        artwork.colorBlendFactor = skinTint == SKColor.white ? 0 : 0.24
         if !isGhost { player.zPosition = Self.depth(at: player.groundPosition) }
     }
 

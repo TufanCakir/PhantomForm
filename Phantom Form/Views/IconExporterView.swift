@@ -18,10 +18,16 @@ struct IconExporterView: View {
     }
 
     private let hexPresets: [PresetHexColor] = [
-        .init(name: "Schwarz", hex: "#000000FF"),
-        .init(name: "Weiß", hex: "#F2F5FAFF"),
-        .init(name: "Mint", hex: "#87FFC4FF"),
-        .init(name: "Phantom Blau", hex: "#22315CFF"),
+        .init(name: "Phantom Black", hex: "#080B12"),
+        .init(name: "Ghost Surface", hex: "#111925"),
+        .init(name: "Phantom Blue", hex: "#22315C"),
+        .init(name: "Ghost Mint", hex: "#87FFC4"),
+        .init(name: "Ghost Cyan", hex: "#00E5FF"),
+        .init(name: "Ghost Green", hex: "#00FF88"),
+        .init(name: "Ghost Violet", hex: "#A78BFA"),
+        .init(name: "Ghost White", hex: "#F2F5FA"),
+        .init(name: "Ghost World", hex: "#102C26"),
+        .init(name: "Ghost Danger", hex: "#FF5470"),
     ]
 
     @State private var backgroundColor: Color = .backgroundColor
@@ -108,10 +114,17 @@ struct IconExporterView: View {
                                 )
                         }
 
-                        Button("AppIcon.png (1024x1024) speichern") {
+                        Button {
                             exportIcon()
+                        } label: {
+                            Label(
+                                "App-Icon speichern",
+                                systemImage: "square.and.arrow.down"
+                            )
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(
+                            GhostButtonStyle(variant: .primary)
+                        )
                         .tint(Color.phantomBlue)
 
                         if let uiImage = renderIconImage() {
@@ -266,6 +279,7 @@ struct IconExporterView: View {
             content: iconView.frame(width: size.width, height: size.height)
         )
         renderer.scale = 1.0
+        renderer.isOpaque = true
         return renderer.uiImage
     }
 

@@ -9,184 +9,496 @@ import SwiftUI
 
 struct ContentView: View {
 
-    enum ActionButton: Hashable {
-        case transform
-        case portal
-    }
-
     var onExit: (() -> Void)? = nil
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion)
+    private var reduceMotion
+
     @State private var showExporter = false
     @State private var isGhost = false
     @State private var portalOpen = false
+    @State private var catalog: AdventureData.Campaign?
     @State private var transformationStarted: Date?
-    @State private var armedButton: ActionButton?
+    @State private var selectedStyle: FighterStyle = .classic
 
-    private let idleTextColor = Color.titleColor
-    private let armedTextColor = Color.startColor
-    private let screenBackground = Color.backgroundColor
-    private let accentColor = Color.startColor
-    private let deepAccentColor = Color.phantomBlue
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        PhantomFormGreenTitle()
-                        Text(
-                            portalOpen
-                                ? "Jenseits der Schwelle" : "Das Schwellenlabor"
-                        )
-                        .foregroundStyle(Color.titleColor)
-                    }
-
-                    GhostStage(
-                        isGhost: isGhost,
-                        portalOpen: portalOpen,
-                        transformationStarted: transformationStarted
-                    )
-                    .aspectRatio(4 / 5, contentMode: .fit)
-                    .accessibilityLabel(
-                        isGhost
-                            ? "Mika in Geisterform"
-                            : "Mika in seiner Alltagsform"
-                    )
-                    .task(id: transformationStarted) {
-                        guard transformationStarted != nil else { return }
-                        do {
-                            try await Task.sleep(
-                                for: .seconds(GhostStage.transformationDuration)
-                            )
-                            transformationStarted = nil
-                        } catch {
-                            return
-                        }
-                    }
-
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text(
-                            isGhost
-                                ? "Mika · Geisterform" : "Mika · Alltagsform"
-                        )
-                        .font(.headline)
-                        .foregroundStyle(Color.titleColor)
-
-                        Button {
-                            handleTap(on: .transform)
-                        } label: {
-                            Text(
-                                isGhost
-                                    ? "Zurückverwandeln"
-                                    : "Geisterkraft entfesseln"
-                            )
-                            .foregroundStyle(
-                                armedButton == .transform
-                                    ? armedTextColor : idleTextColor
-                            )
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(
-                                armedButton == .transform
-                                    ? deepAccentColor.opacity(0.65)
-                                    : deepAccentColor.opacity(0.25),
-                                in: RoundedRectangle(cornerRadius: 12)
-                            )
-                        }
-
-                        Button {
-                            handleTap(on: .portal)
-                        } label: {
-                            Text(
-                                portalOpen
-                                    ? "Geisterportal schließen"
-                                    : "Geisterportal öffnen"
-                            )
-                            .foregroundStyle(
-                                armedButton == .portal
-                                    ? armedTextColor : idleTextColor
-                            )
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(
-                                armedButton == .portal
-                                    ? deepAccentColor.opacity(0.65)
-                                    : deepAccentColor.opacity(0.25),
-                                in: RoundedRectangle(cornerRadius: 12)
-                            )
-                        }
-                    }
-                    .animation(.easeInOut(duration: 0.2), value: armedButton)
-                    .task(id: armedButton) {
-                        guard armedButton != nil else { return }
-                        do {
-                            try await Task.sleep(for: .seconds(3))
-                            armedButton = nil
-                        } catch {
-                            return
-                        }
-                    }
-                }
-                .frame(maxWidth: 480)
-                .padding(20)
-                .frame(maxWidth: .infinity)
-                .padding(.bottom, 12)
-            }
-            .background(screenBackground.ignoresSafeArea())
-            .tint(accentColor)
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button(
-                        "App-Icon exportieren",
-                        systemImage: "square.and.arrow.up"
-                    ) {
-                        showExporter = true
-                    }
-                }
-                if let onExit {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button(
-                            "Start",
-                            systemImage: "chevron.left",
-                            action: onExit
-                        )
-                    }
-                }
-            }
-        }
-        .preferredColorScheme(.dark)
-        .sheet(isPresented: $showExporter) {
-            IconExporterView()
-        }
+    private var formColor: Color {
+        isGhost ? .phantomForm : .humanForm
     }
 
-    private func handleTap(on button: ActionButton) {
-        if armedButton == button {
-            armedButton = nil
-            switch button {
-            case .transform:
-                transform()
-            case .portal:
-                portalOpen.toggle()
-            }
-        } else {
-            armedButton = button
-        }
+    private var isTransforming: Bool {
+        transformationStarted != nil
     }
 
-    private func transform() {
-        let now = Date()
-        if let transformationStarted,
-            now.timeIntervalSince(transformationStarted)
-                < GhostStage.transformationDuration
-        {
+    private var styles: [FighterStyle] {
+        FighterStyle.allCases
+    }
+
+    private var styleIndex: Int {
+        styles.firstIndex(of: selectedStyle) ?? 0
+    }
+
+    private func changeStyle(_ direction: Int) {
+        guard !isTransforming, !styles.isEmpty else {
             return
         }
 
-        transformationStarted = reduceMotion ? nil : now
+        let nextIndex =
+            (styleIndex + direction + styles.count)
+            % styles.count
+
+        selectedStyle = styles[nextIndex]
+    }
+
+    private func styleArrow(direction: Int) -> some View {
+        Button {
+            changeStyle(direction)
+        } label: {
+            PhantomIcon(name: "back", size: 22)
+                .rotationEffect(
+                    .degrees(direction < 0 ? 0 : 180)
+                )
+                .foregroundStyle(Color.ghostMint)
+                .frame(width: 48, height: 48)
+                .background(
+                    Color.ghostSurfaceElevated,
+                    in: .rect(cornerRadius: 10)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 10)
+                        .strokeBorder(Color.ghostBorder)
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+            direction < 0
+                ? "Vorheriger Style"
+                : "Nächster Style"
+        )
+    }
+
+    // MARK: - Body
+
+    var body: some View {
+
+        VStack(spacing: 12) {
+
+            topBar
+
+            ScrollView {
+
+                ViewThatFits(in: .horizontal) {
+
+                    landscapeLayout
+
+                    portraitLayout
+                }
+                .frame(maxWidth: 820)
+                .padding(16)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .background {
+            background
+        }
+        .preferredColorScheme(.dark)
+        .tint(.ghostMint)
+        .fullScreenCover(isPresented: $showExporter) {
+
+            NavigationStack {
+
+                IconExporterView()
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Schließen", systemImage: "xmark") {
+                                showExporter = false
+                            }
+                        }
+                    }
+            }
+        }
+        .task {
+            catalog = try? AdventureData.loadCampaign()
+        }
+        .task(id: transformationStarted) {
+
+            guard transformationStarted != nil else {
+                return
+            }
+
+            do {
+                try await Task.sleep(
+                    for: .seconds(
+                        GhostStage.transformationDuration
+                    )
+                )
+
+                transformationStarted = nil
+
+            } catch {
+                return
+            }
+        }
+    }
+
+    // MARK: - Layouts
+
+    private var portraitLayout: some View {
+        VStack(spacing: 12) {
+            header
+            stylePicker
+            stage
+            formStatus
+            actionButtons
+        }
+        .frame(maxWidth: 420)
+    }
+
+    private var landscapeLayout: some View {
+        HStack(alignment: .center, spacing: 24) {
+            stage
+                .frame(width: 300)
+
+            VStack(spacing: 16) {
+                header
+                stylePicker
+                formStatus
+                actionButtons
+            }
+            .frame(width: 300)
+        }
+    }
+
+    // MARK: - Top Bar
+
+    private var topBar: some View {
+
+        HStack {
+
+            if let onExit {
+
+                iconButton(
+                    "chevron.left",
+                    label: "Zurück",
+                    action: onExit
+                )
+
+            } else {
+
+                Color.clear
+                    .frame(width: 44, height: 44)
+            }
+
+            Spacer()
+
+            Text("PHANTOM LAB")
+                .font(.caption.weight(.black))
+                .tracking(3)
+                .foregroundStyle(Color.secondaryText)
+
+            Spacer()
+
+            iconButton(
+                "square.and.arrow.up",
+                label: "App-Icon exportieren"
+            ) {
+                showExporter = true
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    // MARK: - Header
+
+    private var header: some View {
+
+        VStack(spacing: 4) {
+
+            PhantomFormGreenTitle()
+
+            Text(
+                portalOpen
+                    ? "JENSEITS DER SCHWELLE"
+                    : "SCHWELLENLABOR"
+            )
+            .font(.caption2.weight(.semibold))
+            .tracking(2)
+            .foregroundStyle(
+                portalOpen
+                    ? Color.ghostViolet
+                    : Color.secondaryText
+            )
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    // MARK: - Style Selector
+
+    private var stylePicker: some View {
+        VStack(spacing: 10) {
+            Text("SELECT STYLE")
+                .font(.caption2.weight(.black))
+                .tracking(3)
+                .foregroundStyle(Color.secondaryText)
+
+            HStack(spacing: 12) {
+                styleArrow(direction: -1)
+
+                VStack(spacing: 4) {
+                    Text(
+                        selectedStyle == .classic
+                            ? "MIKA"
+                            : selectedStyle.rawValue.uppercased()
+                    )
+                    .font(.title3.weight(.black))
+                    .tracking(2)
+                    .foregroundStyle(Color.ghostMint)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+
+                    Text(
+                        selectedStyle.isFighter
+                            ? "FIGHTER"
+                            : "SKIN"
+                    )
+                    .font(.caption2.weight(.semibold))
+                    .tracking(2)
+                    .foregroundStyle(Color.secondaryText)
+
+                    Text("\(styleIndex + 1) / \(styles.count)")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(Color.secondaryText)
+                }
+                .frame(maxWidth: .infinity)
+
+                styleArrow(direction: 1)
+            }
+
+            HStack(spacing: 4) {
+                ForEach(styles, id: \.self) { style in
+                    Capsule()
+                        .fill(
+                            selectedStyle == style
+                                ? Color.ghostMint
+                                : Color.ghostBorder
+                        )
+                        .frame(height: 4)
+                }
+            }
+            .accessibilityHidden(true)
+        }
+        .padding(12)
+        .background(
+            Color.ghostSurface,
+            in: .rect(cornerRadius: 12)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(Color.ghostBorder)
+        }
+        .disabled(isTransforming)
+    }
+
+    // MARK: - Stage
+
+    private var stage: some View {
+
+        GhostStage(
+            isGhost: isGhost,
+            portalOpen: portalOpen,
+            transformationStarted: transformationStarted,
+            style: selectedStyle,
+            hair: catalog?.recruits.first { $0.style == selectedStyle }?.player
+                .resolvedHair
+                ?? catalog?.player.resolvedHair ?? .standard
+        )
+        .aspectRatio(1, contentMode: .fit)
+        .clipShape(.rect(cornerRadius: 16))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16)
+                .strokeBorder(
+                    formColor.opacity(0.5),
+                    lineWidth: 1
+                )
+        }
+        .accessibilityLabel(
+            "\(selectedStyle == .classic ? "Mika" : selectedStyle.rawValue.capitalized) in \(isGhost ? "Geisterform" : "Alltagsform")"
+        )
+    }
+
+    // MARK: - Form Status
+
+    private var formStatus: some View {
+
+        HStack(spacing: 10) {
+
+            Image(
+                systemName: isGhost
+                    ? "bolt.fill"
+                    : "person.fill"
+            )
+            .font(.title3.weight(.bold))
+            .foregroundStyle(formColor)
+            .frame(width: 38, height: 38)
+            .background(
+                formColor.opacity(0.12),
+                in: .rect(cornerRadius: 10)
+            )
+
+            VStack(alignment: .leading, spacing: 2) {
+
+                Text(
+                    selectedStyle == .classic
+                        ? "MIKA"
+                        : selectedStyle.rawValue.uppercased()
+                )
+                .font(.subheadline.weight(.black))
+                .foregroundStyle(Color.titleColor)
+
+                Text(isGhost ? "GHOST FORM" : "HUMAN FORM")
+                    .font(.caption2.weight(.semibold))
+                    .tracking(1)
+                    .foregroundStyle(formColor)
+            }
+
+            Spacer()
+
+            Circle()
+                .fill(formColor)
+                .frame(width: 7, height: 7)
+                .accessibilityHidden(true)
+        }
+        .padding(12)
+        .background(
+            Color.ghostSurface,
+            in: .rect(cornerRadius: 12)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(Color.ghostBorder)
+        }
+    }
+
+    // MARK: - Actions
+
+    private var actionButtons: some View {
+
+        HStack(spacing: 10) {
+
+            Button(action: transform) {
+
+                actionLabel(
+                    isGhost ? "HUMAN" : "TRANSFORM",
+                    icon: isGhost ? "human" : "transform"
+                )
+            }
+            .buttonStyle(
+                GhostButtonStyle(
+                    variant: .energy,
+                    selected: isGhost
+                )
+            )
+            .disabled(isTransforming)
+
+            Button {
+
+                withAnimation(
+                    reduceMotion ? nil : .easeInOut(duration: 0.25)
+                ) {
+                    portalOpen.toggle()
+                }
+
+            } label: {
+
+                actionLabel(
+                    portalOpen ? "CLOSE" : "PORTAL",
+                    icon: "portal"
+                )
+            }
+            .buttonStyle(
+                GhostButtonStyle(
+                    variant: .portal,
+                    selected: portalOpen
+                )
+            )
+        }
+    }
+
+    private func actionLabel(
+        _ title: String,
+        icon: String
+    ) -> some View {
+
+        HStack(spacing: 5) {
+
+            PhantomIcon(name: icon, size: 26)
+
+            Text(title)
+                .font(.caption.weight(.black))
+                .tracking(1)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: 44)
+    }
+
+    // MARK: - Icon Button
+
+    private func iconButton(
+        _ icon: String,
+        label: String,
+        action: @escaping () -> Void
+    ) -> some View {
+
+        Button(action: action) {
+
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(Color.ghostMint)
+                .frame(width: 44, height: 44)
+                .background(
+                    Color.ghostSurface,
+                    in: .rect(cornerRadius: 12)
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    // MARK: - Background
+
+    private var background: some View {
+
+        RadialGradient(
+            colors: [
+                portalOpen
+                    ? Color.ghostViolet.opacity(0.18)
+                    : Color.ghostWorldColor,
+
+                Color.backgroundColor,
+            ],
+            center: .top,
+            startRadius: 0,
+            endRadius: 600
+        )
+        .ignoresSafeArea()
+    }
+
+    // MARK: - Transformation
+
+    private func transform() {
+
+        guard !isTransforming else { return }
+
+        transformationStarted = reduceMotion ? nil : Date()
+
         isGhost.toggle()
     }
 }
 
-#Preview {
+#Preview("Portrait") {
+    ContentView()
+}
+
+#Preview("Landscape", traits: .landscapeLeft) {
     ContentView()
 }

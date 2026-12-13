@@ -1,0 +1,74 @@
+[
+    {
+        "id": "classic",
+        "name": "Mika Original",
+        "price": 0,
+        "style": "classic"
+    },
+    {
+        "id": "aurora",
+        "name": "Polarlicht",
+        "price": 65,
+        "style": "aurora"
+    },
+    {
+        "id": "street",
+        "name": "Nachtläufer",
+        "price": 85,
+        "style": "street"
+    },
+    {
+        "id": "ectoplasm",
+        "name": "Ectoplasm",
+        "price": 100,
+        "style": "ectoplasm"
+    },
+    {
+        "id": "crimson",
+        "name": "Crimson",
+        "price": 120,
+        "style": "crimson"
+    },
+    {
+        "id": "void",
+        "name": "Void",
+        "price": 150,
+        "style": "void"
+    },
+    {
+        "id": "glacier",
+        "name": "Glacier",
+        "price": 175,
+        "style": "glacier"
+    },
+    {
+        "id": "solar",
+        "name": "Solar",
+        "price": 200,
+        "style": "solar"
+    },
+    {
+        "id": "spectral",
+        "name": "Spectral",
+        "price": 225,
+        "style": "spectral"
+    },
+    {
+        "id": "monochrome",
+        "name": "Monochrome",
+        "price": 250,
+        "style": "monochrome"
+    },
+    {
+        "id": "royal",
+        "name": "Royal Phantom",
+        "price": 300,
+        "style": "royal"
+    },
+    {
+        "id": "sovereign",
+        "name": "Sovereign",
+        "price": 400,
+        "style": "sovereign"
+    }
+]

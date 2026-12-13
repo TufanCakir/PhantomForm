@@ -16,65 +16,216 @@
             "range": 135,
             "cooldown": 0.48
         },
-        "ghostDuration": 10
+        "ghostDuration": 10,
+        "hair": {
+            "style": "spiky",
+            "humanColor": "1C243D",
+            "ghostColor": "F2F5FA"
+        }
     },
-    "enemies": [
+    "recruits": [
         {
-            "tile": "w",
-            "color": "AA90FF",
-            "health": 2,
-            "speed": 45,
-            "damage": 1,
-            "radius": 10,
-            "charge": 25
+            "id": "nova",
+            "price": 110,
+            "style": "nova",
+            "player": {
+                "name": "Nova",
+                "health": 5,
+                "human": {
+                    "artwork": "mikaHuman",
+                    "speed": 127,
+                    "damage": 1,
+                    "range": 48,
+                    "cooldown": 0.3
+                },
+                "ghost": {
+                    "artwork": "mikaGhost",
+                    "speed": 151,
+                    "damage": 2,
+                    "range": 155,
+                    "cooldown": 0.36
+                },
+                "ghostDuration": 9,
+                "hair": {
+                    "style": "braided",
+                    "humanColor": "A13057",
+                    "ghostColor": "F3D5FF"
+                }
+            }
         },
         {
-            "tile": "s",
-            "color": "FF8C96",
-            "health": 1,
-            "speed": 76,
-            "damage": 1,
-            "radius": 8,
-            "charge": 25
+            "id": "atlas",
+            "price": 170,
+            "style": "atlas",
+            "player": {
+                "name": "Atlas",
+                "health": 8,
+                "human": {
+                    "artwork": "mikaHuman",
+                    "speed": 93,
+                    "damage": 2,
+                    "range": 48,
+                    "cooldown": 0.54
+                },
+                "ghost": {
+                    "artwork": "mikaGhost",
+                    "speed": 110,
+                    "damage": 3,
+                    "range": 112,
+                    "cooldown": 0.59
+                },
+                "ghostDuration": 11,
+                "hair": {
+                    "style": "short",
+                    "humanColor": "343D32",
+                    "ghostColor": "D5FFF5"
+                }
+            }
         },
         {
-            "tile": "b",
-            "color": "63EBD3",
-            "health": 5,
-            "speed": 34,
-            "damage": 2,
-            "radius": 13,
-            "charge": 25
+            "id": "nyx",
+            "price": 220,
+            "style": "nyx",
+            "player": {
+                "name": "Nyx",
+                "health": 4,
+                "human": {
+                    "artwork": "mikaHuman",
+                    "speed": 138,
+                    "damage": 1,
+                    "range": 42,
+                    "cooldown": 0.24
+                },
+                "ghost": {
+                    "artwork": "mikaGhost",
+                    "speed": 165,
+                    "damage": 2,
+                    "range": 110,
+                    "cooldown": 0.3
+                },
+                "ghostDuration": 8,
+                "hair": {
+                    "style": "asymmetric",
+                    "humanColor": "6546A8",
+                    "ghostColor": "DEB4FF"
+                }
+            }
         },
         {
-            "tile": "L",
-            "color": "83ECD2",
-            "bossName": "Laborwächter",
-            "health": 13,
-            "speed": 39,
-            "damage": 2,
-            "radius": 20,
-            "charge": 0
+            "id": "vex",
+            "price": 260,
+            "style": "vex",
+            "player": {
+                "name": "Vex",
+                "health": 5,
+                "human": {
+                    "artwork": "mikaHuman",
+                    "speed": 102,
+                    "damage": 1,
+                    "range": 65,
+                    "cooldown": 0.4
+                },
+                "ghost": {
+                    "artwork": "mikaGhost",
+                    "speed": 125,
+                    "damage": 2,
+                    "range": 195,
+                    "cooldown": 0.5
+                },
+                "ghostDuration": 12,
+                "hair": {
+                    "style": "swept",
+                    "humanColor": "22315C",
+                    "ghostColor": "B5F5FF"
+                }
+            }
         },
         {
-            "tile": "K",
-            "color": "F3A5FF",
-            "bossName": "Kristallkoloss",
-            "health": 16,
-            "speed": 42,
-            "damage": 2,
-            "radius": 20,
-            "charge": 0
+            "id": "echo",
+            "price": 320,
+            "style": "echo",
+            "player": {
+                "name": "Echo",
+                "health": 6,
+                "human": {
+                    "artwork": "mikaHuman",
+                    "speed": 110,
+                    "damage": 1,
+                    "range": 48,
+                    "cooldown": 0.44
+                },
+                "ghost": {
+                    "artwork": "mikaGhost",
+                    "speed": 145,
+                    "damage": 2,
+                    "range": 145,
+                    "cooldown": 0.6
+                },
+                "ghostDuration": 16,
+                "hair": {
+                    "style": "wild",
+                    "humanColor": "285C48",
+                    "ghostColor": "87FFC4"
+                }
+            }
         },
         {
-            "tile": "N",
-            "color": "DFEB85",
-            "bossName": "Nebelregent",
-            "health": 18,
-            "speed": 46,
-            "damage": 2,
-            "radius": 20,
-            "charge": 0
+            "id": "kairo",
+            "price": 380,
+            "style": "kairo",
+            "player": {
+                "name": "Kairo",
+                "health": 7,
+                "human": {
+                    "artwork": "mikaHuman",
+                    "speed": 98,
+                    "damage": 2,
+                    "range": 42,
+                    "cooldown": 0.48
+                },
+                "ghost": {
+                    "artwork": "mikaGhost",
+                    "speed": 118,
+                    "damage": 4,
+                    "range": 95,
+                    "cooldown": 0.72
+                },
+                "ghostDuration": 9,
+                "hair": {
+                    "style": "fierce",
+                    "humanColor": "A13045",
+                    "ghostColor": "FFD0DA"
+                }
+            }
+        },
+        {
+            "id": "zero",
+            "price": 450,
+            "style": "zero",
+            "player": {
+                "name": "Zero",
+                "health": 9,
+                "human": {
+                    "artwork": "mikaHuman",
+                    "speed": 85,
+                    "damage": 2,
+                    "range": 50,
+                    "cooldown": 0.65
+                },
+                "ghost": {
+                    "artwork": "mikaGhost",
+                    "speed": 105,
+                    "damage": 3,
+                    "range": 125,
+                    "cooldown": 0.68
+                },
+                "ghostDuration": 13,
+                "hair": {
+                    "style": "geometric",
+                    "humanColor": "B7C7D8",
+                    "ghostColor": "F2F5FA"
+                }
+            }
         }
     ]
 }
