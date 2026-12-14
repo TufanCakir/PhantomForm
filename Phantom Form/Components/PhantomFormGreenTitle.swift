@@ -9,22 +9,36 @@ import SwiftUI
 
 struct PhantomFormGreenTitle: View {
 
+    var size: CGFloat = 42
+
     var body: some View {
-        VStack(spacing: -4) {
-            Text("PHANTOM")
+        VStack(spacing: -size * 0.1) {
+            Text(verbatim: "PHANTOM")
                 .foregroundStyle(Color.titleColor)
 
-            Text("FORM")
-                .tracking(8)
+            Text(verbatim: "FORM")
+                .tracking(size * 0.19)
                 .foregroundStyle(LinearGradient.ghostEnergy)
         }
-        .font(.system(size: 42, weight: .black))
+        .font(.system(size: size, weight: .black))
         .italic()
         .lineLimit(1)
         .minimumScaleFactor(0.5)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Phantom Form")
+        .accessibilityAddTraits(.isHeader)
     }
+}
+
+#Preview {
+    VStack(spacing: 32) {
+        PhantomFormGreenTitle(size: 24)
+        PhantomFormGreenTitle(size: 42)
+        PhantomFormGreenTitle(size: 56)
+    }
+    .padding()
+    .background(Color.backgroundColor)
+    .preferredColorScheme(.dark)
 }
 
 #Preview {

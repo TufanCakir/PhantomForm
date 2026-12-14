@@ -11,29 +11,49 @@ nonisolated enum GameMode: String, CaseIterable, Identifiable, Codable {
 
     case story
     case dungeon
+    case tutorial
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .story: "STORY"
-        case .dungeon: "PHANTOM DUNGEON"
+        case .story:
+            String(localized: "STORY")
+
+        case .dungeon:
+            String(localized: "PHANTOM DUNGEON")
+
+        case .tutorial:
+            String(localized: "PROLOGUE")
         }
     }
 
     var subtitle: String {
         switch self {
         case .story:
-            "Erlebe die Geschichte der Geisterwelt."
+            String(localized: "Experience the story of the ghost world.")
+
         case .dungeon:
-            "Jedes Abenteuer ist einzigartig."
+            String(localized: "Every adventure is unique.")
+
+        case .tutorial:
+            String(
+                localized:
+                    "The Awakening. Experience Mika's first encounter with Anima."
+            )
         }
     }
 
     var icon: String {
         switch self {
-        case .story: "book.closed.fill"
-        case .dungeon: "shuffle"
+        case .story:
+            "book.closed.fill"
+
+        case .dungeon:
+            "shuffle"
+
+        case .tutorial:
+            "sparkles"
         }
     }
 }

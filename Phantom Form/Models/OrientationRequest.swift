@@ -11,6 +11,7 @@ import UIKit
 struct OrientationRequest: UIViewRepresentable {
 
     let landscape: Bool
+    let active: Bool
     let reportFailure: (Bool) -> Void
 
     func makeUIView(context: Context) -> SceneView {
@@ -20,6 +21,7 @@ struct OrientationRequest: UIViewRepresentable {
     func updateUIView(_ uiView: SceneView, context: Context) {
         uiView.configure(
             landscape: landscape,
+            active: active,
             reportFailure: reportFailure
         )
     }
@@ -27,6 +29,8 @@ struct OrientationRequest: UIViewRepresentable {
     final class SceneView: UIView {
 
         private var landscape = false
+        private var active = false
+        private var failed = false
         private var lastRequest: Bool?
         private weak var lastScene: UIWindowScene?
         private var reportFailure: ((Bool) -> Void)?
@@ -38,9 +42,12 @@ struct OrientationRequest: UIViewRepresentable {
 
         func configure(
             landscape: Bool,
+            active: Bool,
             reportFailure: @escaping (Bool) -> Void
         ) {
+            if active, !self.active, failed { lastRequest = nil }
             self.landscape = landscape
+            self.active = active
             self.reportFailure = reportFailure
 
             applyOrientation()
@@ -48,7 +55,7 @@ struct OrientationRequest: UIViewRepresentable {
 
         private func applyOrientation() {
             guard
-                let scene = window?.windowScene,
+                active, let scene = window?.windowScene,
                 reportFailure != nil,
                 lastScene !== scene || lastRequest != landscape
             else {
@@ -65,11 +72,15 @@ struct OrientationRequest: UIViewRepresentable {
                     let self,
                     let scene,
                     self.window?.windowScene === scene,
-                    self.landscape == requested
+                    self.active, self.landscape == requested
                 else {
+                    if self?.lastRequest == requested {
+                        self?.lastRequest = nil
+                    }
                     return
                 }
 
+                self.failed = false
                 self.reportFailure?(false)
 
                 scene.requestGeometryUpdate(
@@ -86,6 +97,7 @@ struct OrientationRequest: UIViewRepresentable {
                         return
                     }
 
+                    self.failed = true
                     self.reportFailure?(true)
                 }
             }

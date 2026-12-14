@@ -12,12 +12,15 @@ struct AdventureView: View {
     var mode: GameMode = .story
 
     var startingLevel = 0
+    var preparedAdventure: AdventureData? = nil
+    var rerollDungeonOnRestart = true
     var fighterID = "mika"
     var skinID = "classic"
 
     var progress = FighterProgress()
     var onProgress: (AdventureScene.ProgressEvent) -> Void = { _ in }
 
+    var onTutorialFinished: () -> Void = {}
     let onExit: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -25,7 +28,10 @@ struct AdventureView: View {
     @State private var scene: AdventureScene?
     @State private var status: AdventureScene.Status?
     @State private var playerName = ""
+    @State private var storyMikaHair: HairAppearance = .standard
     @State private var loadError: String?
+    @State private var dungeonPreviewConsumed = false
+    @State private var showSkipConfirmation = false
 
     var body: some View {
         ZStack {
@@ -35,7 +41,7 @@ struct AdventureView: View {
             if let scene, let status {
                 SpriteView(
                     scene: scene,
-                    isPaused: scenePhase != .active
+                    isPaused: scenePhase != .active || showSkipConfirmation
                 )
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
@@ -48,16 +54,30 @@ struct AdventureView: View {
                         }
 
                         Spacer()
+                        if mode == .tutorial {
+                            Button("Skip") {
+                                showSkipConfirmation = true
+                            }
+                        }
                     }
                     .buttonStyle(.bordered)
                     .tint(.white)
 
-                    AdventureHUD(status: status, playerName: playerName)
-                        .padding(12)
-                        .background(
-                            .black.opacity(0.65),
-                            in: .rect(cornerRadius: 16)
-                        )
+                    if let lesson = status.tutorialLesson {
+                        TutorialHUD(
+                            setting: status.level,
+                            lesson: lesson,
+                            dialogueIndex: status.tutorialDialogueIndex,
+                            dialoguePending: status.tutorialDialoguePending
+                        ) { scene.continueTutorialDialogue() }
+                    } else {
+                        AdventureHUD(status: status, playerName: playerName)
+                            .padding(12)
+                            .background(
+                                .black.opacity(0.65),
+                                in: .rect(cornerRadius: 16)
+                            )
+                    }
 
                     Spacer(minLength: 0)
 
@@ -66,6 +86,32 @@ struct AdventureView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
                 .frame(maxWidth: 700)
+                .disabled(status.storyDialoguePending)
+                .accessibilityHidden(status.storyDialoguePending)
+
+                if let dialogue = status.storyDialogue,
+                    status.storyDialoguePending
+                {
+                    Color.ghostSurface.opacity(0.76)
+                        .ignoresSafeArea()
+
+                    StoryDialogueView(
+                        line: dialogue,
+                        character: status.storySpeaker,
+                        mikaHair: storyMikaHair,
+                        position: status.storyDialogueIndex + 1,
+                        count: status.storyDialogueCount
+                    ) {
+                        scene.continueStoryDialogue()
+                    }
+                    .id(status.storyDialogueIndex)
+                    .padding(16)
+                    .frame(
+                        maxWidth: .infinity,
+                        maxHeight: .infinity,
+                        alignment: .bottom
+                    )
+                }
 
                 if status.phase != .playing {
                     result(status.phase, retry: { scene.retry() })
@@ -76,9 +122,21 @@ struct AdventureView: View {
                 VStack(spacing: 12) {
                     Text(loadError)
                         .multilineTextAlignment(.center)
-                    Button("Erneut laden") { load() }
-                        .buttonStyle(.borderedProminent)
-                    Button("Zurück zum Start") { onExit() }
+
+                    Button("Reload") {
+                        load()
+                    }
+                    .buttonStyle(.borderedProminent)
+
+                    if mode == .tutorial {
+                        Button("Skip Prologue") {
+                            showSkipConfirmation = true
+                        }
+                    }
+
+                    Button("Back to Start") {
+                        onExit()
+                    }
                 }
                 .padding()
             } else {
@@ -88,6 +146,25 @@ struct AdventureView: View {
         .foregroundStyle(.white)
         .tint(Color(red: 0.53, green: 1, blue: 0.77))
         .preferredColorScheme(.dark)
+        .alert(
+            "Skip Tutorial?",
+            isPresented: $showSkipConfirmation
+        ) {
+            Button("Cancel", role: .cancel) {}
+
+            Button("Skip", role: .destructive) {
+                onTutorialFinished()
+            }
+        } message: {
+            Text(
+                "You will miss the introduction and gameplay instructions. You can replay the prologue from the main menu."
+            )
+        }
+        .onChange(of: showSkipConfirmation) { _, presented in
+            if presented {
+                scene?.movement = .zero
+            }
+        }
         .task {
             if let scene {
                 scene.onStatus = { status = $0 }
@@ -112,19 +189,36 @@ struct AdventureView: View {
         retry: @escaping () -> Void
     ) -> some View {
         VStack(spacing: 12) {
-            Text(
-                phase == .finished
-                    ? "Abenteuer abgeschlossen" : "\(playerName) wurde besiegt"
-            )
-            .font(.title2.bold())
+            if phase == .finished, mode == .tutorial {
+                Text("TUTORIAL COMPLETE")
+                    .font(.title2.bold())
+
+                Text("CHAPTER I — AWAKENING")
+                    .font(.headline)
+
+                Text("Two Worlds. One Power.")
+                    .font(.subheadline)
+            } else {
+                Text(
+                    phase == .finished
+                        ? "Adventure Completed"
+                        : "\(playerName) was defeated"
+                )
+                .font(.title2.bold())
+            }
+
             Button(
                 phase == .finished
-                    ? "Neues Abenteuer"
-                    : "Level wiederholen"
+                    ? (mode == .tutorial
+                        ? "Continue"
+                        : mode == .dungeon && !rerollDungeonOnRestart
+                            ? "Replay Dungeon"
+                            : "New Adventure")
+                    : "Replay Level"
             ) {
-
-                if phase == .finished && mode == .dungeon {
-
+                if phase == .finished && mode == .tutorial {
+                    onTutorialFinished()
+                } else if phase == .finished && mode == .dungeon {
                     scene?.onStatus = nil
                     scene?.onProgress = nil
                     scene?.movement = .zero
@@ -133,9 +227,7 @@ struct AdventureView: View {
                     status = nil
 
                     load()
-
                 } else {
-
                     retry()
                 }
             }
@@ -151,7 +243,14 @@ struct AdventureView: View {
 
     private func load() {
         do {
-            let data = try AdventureData.load(mode: mode)
+            let data: AdventureData
+            if let preparedAdventure,
+                !rerollDungeonOnRestart || !dungeonPreviewConsumed
+            {
+                data = preparedAdventure
+            } else {
+                data = try AdventureData.load(mode: mode)
+            }
             let chosen = data.campaign.fighters.first { $0.id == fighterID }
             let fighter = progress.applying(
                 to: chosen?.player ?? data.campaign.player
@@ -203,20 +302,44 @@ struct AdventureView: View {
                 }
                 textures[form.artwork] = directions
             }
+            var bossTextures: [String: SKTexture] = [:]
+            if mode == .story {
+                let storyBosses = Set(
+                    data.campaign.enemies.compactMap(\.storyCharacterID)
+                )
+                for character in data.campaign.storyCast
+                where storyBosses.contains(character.id) {
+                    let portrait = StorySpiritPortrait(
+                        portrait: character.portrait,
+                        accent: Color(hex: character.accent)
+                    )
+                    let renderer = ImageRenderer(
+                        content: portrait.frame(width: 220, height: 150)
+                    )
+                    guard let image = renderer.cgImage else {
+                        throw ArtworkError.renderFailed
+                    }
+                    bossTextures[character.id] = SKTexture(cgImage: image)
+                }
+            }
+
             let game = AdventureScene(
                 mode: mode,
                 data: data,
                 textures: textures,
                 reducedMotion: reduceMotion,
                 startingLevel: startingLevel,
-                fighter: fighter
+                fighter: fighter,
+                bossTextures: bossTextures
             )
             game.onStatus = { status = $0 }
             game.onProgress = onProgress
             playerName = fighter.name
+            storyMikaHair = data.campaign.player.resolvedHair
             status = game.status
             scene = game
             loadError = nil
+            dungeonPreviewConsumed = mode == .dungeon && rerollDungeonOnRestart
         } catch {
             loadError = error.localizedDescription
         }
@@ -251,8 +374,65 @@ struct AdventureView: View {
         case renderFailed
 
         var errorDescription: String? {
-            "Die Spielfigur konnte nicht geladen werden."
+            switch self {
+            case .renderFailed:
+                String(localized: "The character could not be loaded.")
+            }
         }
+    }
+}
+
+private struct TutorialHUD: View {
+    let setting: String
+    let lesson: TutorialData.Lesson
+    let dialogueIndex: Int
+    let dialoguePending: Bool
+    let onContinue: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if lesson.step == .movement {
+                Text(setting)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color.ghostCyan)
+            }
+
+            HStack {
+                Text(lesson.title)
+                    .font(.headline)
+
+                Spacer()
+
+                Text(
+                    "\(lesson.step.number)/\(TutorialData.Step.allCases.count)"
+                )
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(Color.ghostCyan)
+            }
+
+            if !lesson.dialogue.isEmpty {
+                let line = lesson.dialogue[
+                    min(dialogueIndex, lesson.dialogue.count - 1)
+                ]
+
+                Text("\(line.speaker): “\(line.text)”")
+                    .font(.subheadline)
+            }
+
+            if dialoguePending {
+                Button("Continue") {
+                    onContinue()
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.ghostMint)
+            } else {
+                Text(lesson.hint)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.ghostMint)
+            }
+        }
+        .padding(12)
+        .background(.black.opacity(0.78), in: .rect(cornerRadius: 14))
     }
 }
 
@@ -265,37 +445,53 @@ private struct AdventureHUD: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(status.level)
                     .font(.headline)
+
                 Spacer()
+
                 Text("Level \(status.levelNumber)/\(status.levelCount)")
                     .font(.subheadline.monospacedDigit())
             }
+
             HStack {
                 Label(
                     "\(playerName) \(status.health)/\(status.maxHealth)",
                     systemImage: "heart.fill"
                 )
+
                 Spacer()
-                if status.enemies == 0 {
+
+                if status.portalOpen {
                     Label(
-                        "Portal offen",
+                        "Portal Open",
                         systemImage: "circle.hexagongrid.fill"
                     )
                 } else {
-                    Text("Geister: \(status.enemies)")
+                    Text("Ghosts: \(status.enemies)")
                 }
             }
             .font(.subheadline)
 
             if let boss = status.boss {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(boss.name)
-                        .font(.caption.weight(.semibold))
+                    HStack {
+                        Text(boss.name)
+                            .font(.caption.weight(.semibold))
+
+                        if boss.phaseCount > 1 {
+                            Spacer()
+
+                            Text("Phase \(boss.phase)/\(boss.phaseCount)")
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(Color.secondaryText)
+                        }
+                    }
+
                     ProgressView(
                         value: Double(boss.health),
                         total: Double(boss.maxHealth)
                     )
                     .tint(.orange)
-                    .accessibilityLabel("Boss-Leben")
+                    .accessibilityLabel("Boss Health")
                 }
                 .padding(.top, 4)
             }
@@ -311,6 +507,13 @@ private struct AdventureControls: View {
     @Environment(\.verticalSizeClass)
     private var verticalSizeClass
 
+    private var tutorialStep: TutorialData.Step? { status.tutorialLesson?.step }
+
+    private var attackAvailable: Bool {
+        guard let tutorialStep else { return true }
+        return [.combat, .energy, .ghostAttack].contains(tutorialStep)
+    }
+
     private var accent: Color {
         status.isGhost ? .phantomForm : .ghostMint
     }
@@ -324,41 +527,45 @@ private struct AdventureControls: View {
 
             Spacer(minLength: 0)
 
-            GhostMeter(
-                percent: status.ghostPercent,
-                isGhost: status.isGhost,
-                transforming: status.transforming
-            ) {
-                scene.transform()
+            if tutorialStep?.hasReached(.energy) ?? true {
+                GhostMeter(
+                    percent: status.ghostPercent,
+                    isGhost: status.isGhost,
+                    transforming: status.transforming
+                ) { scene.transform() }
+                .frame(maxWidth: 220)
+                .padding(.bottom, 17)
             }
-            .frame(maxWidth: 220)
-            .padding(.bottom, 17)
 
             Spacer(minLength: 0)
 
             actionButtons
         }
-        .disabled(status.phase != .playing)
+        .disabled(
+            status.phase != .playing || status.tutorialDialoguePending
+                || status.storyDialoguePending
+        )
     }
 
     // MARK: - Action Buttons
 
     private var actionButtons: some View {
         VStack(spacing: 8) {
-
             if status.isGhost {
                 ghostAbilities
             }
 
-            GameplayButton(
-                icon: "attack",
-                label: "Angriff",
-                accent: accent,
-                size: 72
-            ) {
-                scene.attack()
+            if tutorialStep?.hasReached(.combat) ?? true {
+                GameplayButton(
+                    icon: "attack",
+                    label: "Attack",
+                    accent: accent,
+                    size: 72
+                ) {
+                    scene.attack()
+                }
+                .disabled(status.transforming || !attackAvailable)
             }
-            .disabled(status.transforming)
         }
         .padding(.bottom, 20)
     }
@@ -366,35 +573,29 @@ private struct AdventureControls: View {
     // MARK: - Ghost Abilities
 
     private var ghostAbilities: some View {
-
         let layout =
             verticalSizeClass == .compact
             ? AnyLayout(HStackLayout(spacing: 8))
             : AnyLayout(VStackLayout(spacing: 8))
 
         return layout {
-
-            GameplayButton(
-                icon: status.isInvisible
-                    ? "visible"
-                    : "invisible",
-                label: status.isInvisible
-                    ? "Sichtbar werden"
-                    : "Unsichtbar werden",
-                accent: .ghostViolet,
-                size: 52,
-                active: status.isInvisible
-            ) {
-                scene.toggleInvisibility()
+            if tutorialStep?.hasReached(.invisibility) ?? true {
+                GameplayButton(
+                    icon: status.isInvisible ? "visible" : "invisible",
+                    label: status.isInvisible
+                        ? "Become Visible"
+                        : "Become Invisible",
+                    accent: .ghostViolet,
+                    size: 52,
+                    active: status.isInvisible
+                ) {
+                    scene.toggleInvisibility()
+                }
             }
 
             GameplayButton(
-                icon: status.isFlying
-                    ? "land"
-                    : "flight",
-                label: status.isFlying
-                    ? "Landen"
-                    : "Fliegen",
+                icon: status.isFlying ? "land" : "flight",
+                label: status.isFlying ? "Land" : "Fly",
                 accent: .ghostCyan,
                 size: 52,
                 active: status.isFlying
@@ -447,12 +648,12 @@ private struct GhostMeter: View {
         }
         .accessibilityLabel(
             isGhost
-                ? "Verbleibende Geisterkraft"
-                : "Geisterkraft"
+                ? "Remaining Ghost Energy"
+                : "Ghost Energy"
         )
-        .accessibilityValue("\(percent) Prozent")
+        .accessibilityValue("\(percent) Percent")
         .accessibilityHint(
-            ready ? "Tippen zum Verwandeln" : ""
+            ready ? "Tap to Transform" : ""
         )
     }
 
@@ -462,10 +663,10 @@ private struct GhostMeter: View {
                 transforming
                     ? "Transformation"
                     : isGhost
-                        ? "Geisterform"
+                        ? "Ghost Form"
                         : ready
-                            ? "Verwandeln"
-                            : "Geisterkraft"
+                            ? "Transform"
+                            : "Ghost Energy"
             )
             .font(.caption.weight(.bold))
             .foregroundStyle(accent)
@@ -489,7 +690,7 @@ private struct GhostMeter: View {
             }
             .frame(height: 5)
 
-            Text("\(percent) %")
+            Text(Double(percent) / 100, format: .percent)
                 .font(.caption2.monospacedDigit())
                 .foregroundStyle(Color.titleColor)
         }
@@ -552,7 +753,7 @@ private struct AdventureJoystick: View {
         .onDisappear {
             reset()
         }
-        .accessibilityLabel("Joystick zum Bewegen")
+        .accessibilityLabel("Joystick to Move")
     }
 
     // MARK: - Base

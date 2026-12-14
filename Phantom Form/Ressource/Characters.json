@@ -1,6 +1,7 @@
 {
     "player": {
         "name": "Mika",
+        "surname": "Veyron",
         "health": 12,
         "human": {
             "artwork": "mikaHuman",
@@ -30,6 +31,7 @@
             "style": "nova",
             "player": {
                 "name": "Nova",
+                "surname": "Sinclair",
                 "health": 10,
                 "human": {
                     "artwork": "mikaHuman",
@@ -59,6 +61,7 @@
             "style": "atlas",
             "player": {
                 "name": "Atlas",
+                "surname": "Sterling",
                 "health": 16,
                 "human": {
                     "artwork": "mikaHuman",
@@ -88,6 +91,7 @@
             "style": "nyx",
             "player": {
                 "name": "Nyx",
+                "surname": "Vesper",
                 "health": 9,
                 "human": {
                     "artwork": "mikaHuman",
@@ -117,6 +121,7 @@
             "style": "vex",
             "player": {
                 "name": "Vex",
+                "surname": "Ashford",
                 "health": 11,
                 "human": {
                     "artwork": "mikaHuman",
@@ -146,6 +151,7 @@
             "style": "echo",
             "player": {
                 "name": "Echo",
+                "surname": "Valen",
                 "health": 12,
                 "human": {
                     "artwork": "mikaHuman",
@@ -175,6 +181,7 @@
             "style": "kairo",
             "player": {
                 "name": "Kairo",
+                "surname": "Draven",
                 "health": 14,
                 "human": {
                     "artwork": "mikaHuman",
@@ -204,6 +211,7 @@
             "style": "zero",
             "player": {
                 "name": "Zero",
+                "surname": "Cross",
                 "health": 18,
                 "human": {
                     "artwork": "mikaHuman",
@@ -226,6 +234,54 @@
                     "ghostColor": "F2F5FA"
                 }
             }
+        }
+    ],
+    "storyCast": [
+        {
+            "id": "mika",
+            "name": "Mika",
+            "surname": "Veyron",
+            "title": "The Hybrid",
+            "description":
+                "Ein Mensch, der zwischen beiden Existenzformen wechseln kann. Er möchte herausfinden, was mit ihm geschehen ist.",
+            "portrait": "mika",
+            "accent": "87FFC4"
+        },
+        {
+            "id": "anima",
+            "name": "Anima",
+            "title": "The Forgotten Soul",
+            "description":
+                "Ein Geist ohne Erinnerungen. Seine Vergangenheit ist eng mit der Entstehung der Geisterdimension verbunden.",
+            "portrait": "anima",
+            "accent": "86EEEB"
+        },
+        {
+            "id": "umbra",
+            "name": "Umbra",
+            "title": "The Shadow",
+            "description":
+                "Ein geheimnisvoller Rivale, der Mika zunächst bekämpft. Er weiß mehr über Anima, als er preisgibt.",
+            "portrait": "umbra",
+            "accent": "A78BFA"
+        },
+        {
+            "id": "nox",
+            "name": "Nox",
+            "title": "The Fallen King",
+            "description":
+                "Ein ehemaliger Herrscher des Aether-Reichs, der beide Dimensionen miteinander verschmelzen möchte.",
+            "portrait": "nox",
+            "accent": "FFD166"
+        },
+        {
+            "id": "sonus",
+            "name": "Sonus",
+            "title": "The Resonance",
+            "description":
+                "Ein Geist, der Schwingungen und Schall kontrollieren kann. Er wird später zu Mikas Verbündetem.",
+            "portrait": "sonus",
+            "accent": "5FE4FF"
         }
     ]
 }

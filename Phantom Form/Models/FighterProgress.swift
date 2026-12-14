@@ -67,6 +67,7 @@ nonisolated struct FighterProgress: Codable {
 
         return AdventureData.Player(
             name: player.name,
+            surname: player.surname,
             health: player.health + rank(.vitality),
             human: upgraded(player.human),
             ghost: upgraded(player.ghost),

@@ -1,0 +1,214 @@
+{
+    "lessons": [
+        {
+            "step": "movement",
+            "title": "Bewegung",
+            "hint":
+                "Benutze den Joystick und erreiche die leuchtende Markierung.",
+            "target": {
+                "column": 5,
+                "row": 4
+            },
+            "dialogue": [
+                {
+                    "speaker": "Mika",
+                    "text": "Was ist das für ein seltsamer Ort?"
+                }
+            ]
+        },
+        {
+            "step": "combat",
+            "title": "Angreifen",
+            "hint": "Nähere dich dem Geist und drücke die Angriffstaste.",
+            "spawns": [
+                {
+                    "column": 8,
+                    "row": 4,
+                    "tile": "s"
+                }
+            ],
+            "dialogue": [
+                {
+                    "speaker": "Mika",
+                    "text": "Was zur Hölle ist das?!"
+                }
+            ]
+        },
+        {
+            "step": "awakening",
+            "title": "Der Zwischenfall",
+            "hint": "Untersuche den markierten Dimensionsreaktor.",
+            "target": {
+                "column": 10,
+                "row": 4
+            },
+            "dialogue": []
+        },
+        {
+            "step": "energy",
+            "title": "Geisterenergie",
+            "hint": "Besiege Geister, um deine Energie auf 100 % zu laden.",
+            "spawns": [
+                {
+                    "column": 12,
+                    "row": 3,
+                    "tile": "s"
+                },
+                {
+                    "column": 13,
+                    "row": 5,
+                    "tile": "s"
+                },
+                {
+                    "column": 15,
+                    "row": 3,
+                    "tile": "s"
+                },
+                {
+                    "column": 16,
+                    "row": 5,
+                    "tile": "s"
+                }
+            ],
+            "dialogue": [
+                {
+                    "speaker": "Unbekannte Stimme",
+                    "text": "Du kannst mich hören?"
+                },
+                {
+                    "speaker": "Mika",
+                    "text": "Wer bist du?"
+                },
+                {
+                    "speaker": "Anima",
+                    "text":
+                        "Mein Name ist Anima. Unsere Energien sind jetzt miteinander verbunden."
+                },
+                {
+                    "speaker": "Anima",
+                    "text":
+                        "Besiege die Geister. Ihre Energie wird unsere Verbindung stärken."
+                }
+            ]
+        },
+        {
+            "step": "transformation",
+            "title": "Phantom Form",
+            "hint": "Tippe auf die volle Geisterleiste, um dich zu verwandeln.",
+            "dialogue": [
+                {
+                    "speaker": "Anima",
+                    "text":
+                        "Die Energie ist vollständig. Lass deine menschliche Gestalt hinter dir."
+                },
+                {
+                    "speaker": "Mika",
+                    "text": "Okay … versuchen wir es!"
+                }
+            ]
+        },
+        {
+            "step": "flight",
+            "title": "Fliegen",
+            "hint": "Tippe auf den Flugknopf, um abzuheben.",
+            "dialogue": [
+                {
+                    "speaker": "Anima",
+                    "text": "Die Schwerkraft kann dich nicht mehr aufhalten."
+                }
+            ]
+        },
+        {
+            "step": "invisibility",
+            "title": "Unsichtbarkeit",
+            "hint": "Tarne dich und passiere den Geist bis zur Markierung.",
+            "target": {
+                "column": 21,
+                "row": 4
+            },
+            "spawns": [
+                {
+                    "column": 19,
+                    "row": 4,
+                    "tile": "s"
+                }
+            ],
+            "dialogue": [
+                {
+                    "speaker": "Anima",
+                    "text": "Du kannst dich vor deinen Gegnern verbergen."
+                }
+            ]
+        },
+        {
+            "step": "wall",
+            "title": "Materiedurchdringung",
+            "hint": "Durchquere die Wand zur nächsten Markierung.",
+            "target": {
+                "column": 25,
+                "row": 4
+            },
+            "dialogue": [
+                {
+                    "speaker": "Anima",
+                    "text": "Physische Barrieren können uns nicht aufhalten."
+                }
+            ]
+        },
+        {
+            "step": "ghostAttack",
+            "title": "Geisterangriff",
+            "hint":
+                "Besiege den Geist aus der Ferne. Geh auf Abstand, falls du zu nah bist.",
+            "spawns": [
+                {
+                    "column": 28,
+                    "row": 4,
+                    "tile": "s"
+                }
+            ],
+            "dialogue": [
+                {
+                    "speaker": "Anima",
+                    "text": "Konzentriere deine Energie auf deinen Gegner."
+                }
+            ]
+        },
+        {
+            "step": "returnToHuman",
+            "title": "Rückverwandlung",
+            "hint":
+                "Die Energie läuft jetzt leer. Warte, bis Mika wieder menschlich ist.",
+            "dialogue": [
+                {
+                    "speaker": "Mika",
+                    "text": "Warum kann ich meine Form nicht halten?"
+                },
+                {
+                    "speaker": "Anima",
+                    "text":
+                        "Unsere Energie ist begrenzt. Du musst sie erneut aufladen."
+                }
+            ]
+        },
+        {
+            "step": "portal",
+            "title": "Das erste Portal",
+            "hint": "Betritt das Portal am Ende der Station.",
+            "dialogue": [
+                {
+                    "speaker": "Mika",
+                    "text": "Was befindet sich auf der anderen Seite?"
+                },
+                {
+                    "speaker": "Anima",
+                    "text": "Eine Welt, die du bisher nicht kanntest."
+                },
+                {
+                    "speaker": "Mika",
+                    "text": "Dann finden wir es heraus."
+                }
+            ]
+        }
+    ]
+}

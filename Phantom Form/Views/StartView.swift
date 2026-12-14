@@ -88,8 +88,8 @@ struct StartView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Spiel starten")
-            .accessibilityHint("Öffnet das Hauptmenü")
+            .accessibilityLabel("Start Game")
+            .accessibilityHint("Opens the main menu")
         }
         .onAppear {
             startDate = .now

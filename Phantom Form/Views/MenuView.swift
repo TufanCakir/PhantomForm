@@ -13,24 +13,36 @@ struct MenuView: View {
 
     // MARK: - Pages
 
-    private enum Page: String {
-        case main = "Hauptmenü"
-        case levels = "Levelauswahl"
-        case settings = "Einstellungen"
-        case shop = "Shop"
-        case inventory = "Inventar"
-        case skins = "Skins"
-        case fighters = "Kämpfer"
-        case game = "Spiel"
-        case modes = "Spielmodus"
-        case lab = "Labor"
-        case music = "Musik"
+    private enum Page {
+        case main, levels, settings, shop
+        case inventory, skins, fighters, storyCast
+        case game, modes, lab, music
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .main: "Main Menu"
+            case .levels: "Level Selection"
+            case .settings: "Settings"
+            case .shop: "Shop"
+            case .inventory: "Inventory"
+            case .skins: "Skins"
+            case .fighters: "Fighters"
+            case .storyCast: "Main Characters"
+            case .game: "Game"
+            case .modes: "Game Mode"
+            case .lab: "Lab"
+            case .music: "Music"
+            }
+        }
     }
 
     // MARK: - Storage
 
-    @AppStorage("preferLandscape")
-    private var preferLandscape = false
+    @Binding var preferLandscape: Bool
+    var orientationError = false
+
+    @AppStorage("appLanguage")
+    private var appLanguage: AppLanguage = .system
 
     @AppStorage("auroraOwned")
     private var auroraOwned = false
@@ -50,7 +62,15 @@ struct MenuView: View {
     @State private var levels: [AdventureData.Level] = []
     @State private var catalog: AdventureData.Campaign?
     @State private var selectedLevel = 0
-    @State private var orientationError = false
+    @State private var dungeonPreview: AdventureData?
+    @State private var dungeonLevels: AdventureData?
+    @State private var prologues: [AdventureData] = []
+    @State private var levelSelectionMode: GameMode = .story
+    @State private var selectedAdventure: AdventureData?
+    @State private var levelsReturnPage: Page = .main
+    @State private var gameReturnPage: Page = .main
+    @AppStorage("prologueSeen") private var prologueSeen = false
+    @State private var tutorialReturnsToStory = false
     @State private var selectedMode: GameMode = .story
     @State private var isGhost = false
     @State private var portalOpen = false
@@ -123,18 +143,25 @@ struct MenuView: View {
 
             if page == .game {
                 let profile = inventory
-                let fighterID =
-                    profile.owned.contains(profile.fighterID)
-                    ? profile.fighterID : "mika"
                 let mode = selectedMode
+                let fighterID =
+                    mode != .tutorial
+                        && profile.owned.contains(profile.fighterID)
+                    ? profile.fighterID : "mika"
 
                 AdventureView(
                     mode: mode,
                     startingLevel: selectedLevel,
+                    preparedAdventure: selectedAdventure
+                        ?? (mode == .dungeon ? dungeonPreview : nil),
+                    rerollDungeonOnRestart: mode == .dungeon
+                        && selectedAdventure == nil,
                     fighterID: fighterID,
-                    skinID: profile.owned.contains(profile.skinID)
+                    skinID: mode != .tutorial
+                        && profile.owned.contains(profile.skinID)
                         ? profile.skinID : "classic",
-                    progress: profile.progress(for: fighterID),
+                    progress: mode == .tutorial
+                        ? FighterProgress() : profile.progress(for: fighterID),
                     onProgress: { event in
                         updateInventory { profile in
                             switch event {
@@ -155,10 +182,12 @@ struct MenuView: View {
                                 }
                             }
                         }
-                    }
+                    },
+                    onTutorialFinished: { finishPrologue() }
                 ) {
-                    navigate(to: .main)
+                    navigate(to: gameReturnPage)
                 }
+                .id(mode)
                 .transition(.opacity)
             } else if page == .lab {
                 ContentView(onExit: {
@@ -172,22 +201,46 @@ struct MenuView: View {
         }
         .tint(.ghostMint)
         .preferredColorScheme(.dark)
-        .background {
-            OrientationRequest(
-                landscape: preferLandscape
-            ) {
-                orientationError = $0
-            }
-            .frame(width: 0, height: 0)
-            .accessibilityHidden(true)
-        }
         .task {
-            if let data = try? AdventureData.load() {
-                levels = data.levels
-                catalog = data.campaign
-            } else {
-                catalog = try? AdventureData.loadCampaign()
+            let loaded = await Task.detached {
+                let campaign = try? AdventureData.loadCampaign()
+                let story = campaign.flatMap {
+                    try? AdventureData.load(mode: .story, campaign: $0)
+                }
+                let dungeons = campaign.flatMap {
+                    try? AdventureData.loadDungeonLevels(campaign: $0)
+                }
+                let tutorial =
+                    campaign.flatMap {
+                        try? AdventureData.loadPrologues(campaign: $0)
+                    } ?? []
+                return (campaign, story?.levels ?? [], dungeons, tutorial)
+            }.value
+            guard !Task.isCancelled else { return }
+            catalog = loaded.0
+            levels = loaded.1
+            dungeonLevels = loaded.2
+            prologues = loaded.3
+        }
+        .task(id: page == .levels && levelSelectionMode == .dungeon) {
+            guard page == .levels, levelSelectionMode == .dungeon else {
+                return
             }
+            let existingCampaign = catalog
+            let preview = await Task.detached {
+                guard
+                    let campaign = existingCampaign
+                        ?? (try? AdventureData.loadCampaign())
+                else {
+                    return nil as AdventureData?
+                }
+                return try? AdventureData.load(
+                    mode: .dungeon,
+                    campaign: campaign
+                )
+            }.value
+            guard !Task.isCancelled else { return }
+            dungeonPreview = preview
         }
     }
 
@@ -214,15 +267,15 @@ struct MenuView: View {
         .disabled(isTransforming || ownedFighters.count < 2)
         .accessibilityLabel(
             direction < 0
-                ? "Vorheriger Kämpfer"
-                : "Nächster Kämpfer"
+                ? "Previous Fighter"
+                : "Next Fighter"
         )
     }
 
     private func fighterStat(
         icon: String,
         value: String,
-        title: String
+        title: LocalizedStringKey
     ) -> some View {
         HStack(spacing: 5) {
             PhantomIcon(name: icon, size: 16)
@@ -286,7 +339,7 @@ struct MenuView: View {
     }
 
     private func characterActionLabel(
-        _ title: String,
+        _ title: LocalizedStringKey,
         icon: String
     ) -> some View {
         HStack(spacing: 6) {
@@ -328,10 +381,12 @@ struct MenuView: View {
                     fighterArrow(-1)
 
                     VStack(spacing: 4) {
-                        Text(player.name.uppercased())
+                        Text(player.fullName.uppercased())
                             .font(.title2.weight(.black))
                             .tracking(3)
                             .foregroundStyle(Color.titleColor)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
 
                         Text("LEVEL \(progress.advancement.level)")
                             .font(.caption.weight(.bold))
@@ -458,6 +513,11 @@ struct MenuView: View {
 
         case .fighters:
             rosterPage
+        case .storyCast:
+            StoryCastView(
+                characters: catalog?.storyCast ?? [],
+                mikaHair: catalog?.player.resolvedHair ?? .standard
+            )
 
         case .modes:
             modesPage
@@ -476,12 +536,17 @@ struct MenuView: View {
         VStack(spacing: 12) {
             HStack(spacing: 12) {
                 PhantomBackButton {
-                    navigate(to: .main)
+                    navigate(to: page == .levels ? levelsReturnPage : .main)
                 }
 
-                Text(page.rawValue.uppercased())
-                    .font(.title2.weight(.black))
-                    .foregroundStyle(Color.titleColor)
+                Text(
+                    page == .levels
+                        ? levelSelectionTitle
+                        : page.title
+                )
+                .textCase(.uppercase)
+                .font(.title2.weight(.black))
+                .foregroundStyle(Color.titleColor)
 
                 Spacer()
             }
@@ -497,112 +562,159 @@ struct MenuView: View {
     // MARK: - Game Modes
 
     private var modesPage: some View {
-
-        VStack(spacing: 16) {
-
-            ForEach(GameMode.allCases) { mode in
-
-                modeCard(mode)
-            }
-        }
-    }
-
-    // MARK: - Mode Card
-
-    private func modeCard(
-        _ mode: GameMode
-    ) -> some View {
-
-        let accent: Color =
-            mode == .story
-            ? .ghostMint
-            : .ghostCyan
-
-        return VStack(alignment: .leading, spacing: 16) {
-
-            Image(systemName: mode.icon)
-                .font(.system(size: 48, weight: .bold))
-                .foregroundStyle(accent)
-                .frame(maxWidth: .infinity)
-                .frame(height: 110)
-                .background(
-                    Color.ghostSurfaceElevated,
-                    in: .rect(cornerRadius: 12)
-                )
-
-            Text(mode.title)
-                .font(.title2.weight(.black))
-                .foregroundStyle(accent)
-
-            Text(mode.subtitle)
-                .font(.subheadline)
-                .foregroundStyle(Color.secondaryText)
-
-            if mode == .dungeon {
-
-                HStack(spacing: 12) {
-
-                    Label("5 Level", systemImage: "map")
-
-                    Label("Zufällig", systemImage: "shuffle")
-
-                    Label("Offline", systemImage: "wifi.slash")
-                }
-                .font(.caption)
-                .foregroundStyle(Color.secondaryText)
-            }
-
-            Button {
-
-                selectedMode = mode
-                selectedLevel = 0
-
-                navigate(to: .game)
-
-            } label: {
-
-                Label(
-                    mode == .story
-                        ? "SPIELEN"
-                        : "DUNGEON STARTEN",
-                    systemImage: "play.fill"
-                )
-            }
-            .buttonStyle(
-                GhostButtonStyle(
-                    variant: mode == .story
-                        ? .primary
-                        : .energy
-                )
+        VStack(spacing: 10) {
+            modeCard(.story, level: levels.first, count: levels.count)
+            modeCard(
+                .dungeon,
+                level: dungeonLevels?.levels.first,
+                count: dungeonLevels?.levels.count ?? 0
+            )
+            modeCard(
+                .tutorial,
+                level: prologues.first?.levels.first,
+                count: prologues.count
             )
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            cardBackground()
-        }
     }
+
+    private func modeCard(
+        _ mode: GameMode,
+        level: AdventureData.Level?,
+        count: Int
+    ) -> some View {
+        let title: LocalizedStringKey =
+            mode == .story
+            ? "Story"
+            : mode == .dungeon
+                ? "Phantom Dungeon"
+                : "Prologue"
+
+        let action: LocalizedStringKey =
+            mode == .story
+            ? "Start Story"
+            : mode == .dungeon
+                ? "Select Dungeon"
+                : "Select Prologue"
+
+        return VStack(alignment: .leading, spacing: 6) {
+            Button {
+                startMode(mode)
+            } label: {
+                HStack(spacing: 12) {
+                    if let level {
+                        LevelMapPreview(
+                            level: level,
+                            bossTiles: [],
+                            height: 82,
+                            showsMarkers: false
+                        )
+                        .frame(width: 114)
+                    } else {
+                        Color.ghostSurfaceElevated
+                            .frame(width: 114, height: 82)
+                            .clipShape(.rect(cornerRadius: 12))
+                            .accessibilityHidden(true)
+                    }
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(title)
+                            .font(.headline)
+                            .foregroundStyle(Color.titleColor)
+                        if mode == .tutorial {
+                            if count == 1, let level {
+                                Text(level.name)
+                                    .font(.caption)
+                                    .foregroundStyle(Color.secondaryText)
+                            } else {
+                                Text("\(count) Prologues")
+                                    .font(.caption)
+                                    .foregroundStyle(Color.secondaryText)
+                            }
+                        } else if count > 0 {
+                            Text(
+                                mode == .dungeon
+                                    ? "\(count) Fixed Maps · Random Run"
+                                    : "\(count) Levels"
+                            )
+                            .font(.caption)
+                            .foregroundStyle(Color.secondaryText)
+                        }
+                        Text(action)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Color.ghostMint)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(action)
+            .accessibilityAddTraits(.isButton)
+
+            if mode == .story {
+                Button {
+                    openLevelSelection(.story)
+                } label: {
+                    Text("Story Level Selection")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.ghostCyan)
+                        .frame(
+                            maxWidth: .infinity,
+                            minHeight: 44,
+                            alignment: .leading
+                        )
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(10)
+        .background { cardBackground() }
+    }
+
+    private struct MenuEntry: Identifiable {
+        let page: Page
+        let icon: String
+        let title: LocalizedStringKey
+
+        var id: Page { page }
+    }
+
+    private let menuEntries: [MenuEntry] = [
+        .init(page: .levels, icon: "map", title: "Level"),
+        .init(page: .fighters, icon: "person.2", title: "Fighter"),
+        .init(page: .skins, icon: "tshirt", title: "Skins"),
+        .init(page: .shop, icon: "bag", title: "Shop"),
+        .init(page: .inventory, icon: "archivebox", title: "Items"),
+        .init(page: .lab, icon: "flask", title: "Lab"),
+        .init(page: .music, icon: "music.note", title: "Music"),
+        .init(page: .settings, icon: "gearshape", title: "Setup"),
+    ]
 
     private var menuButtons: some View {
         HStack(spacing: 6) {
-            compactMenuItem(.levels, icon: "map", title: "Level")
-            compactMenuItem(.fighters, icon: "person.2", title: "Fighter")
-            compactMenuItem(.skins, icon: "tshirt", title: "Skins")
-            compactMenuItem(.shop, icon: "bag", title: "Shop")
-            compactMenuItem(.inventory, icon: "archivebox", title: "Items")
-            compactMenuItem(.lab, icon: "flask", title: "Lab")
-            compactMenuItem(.music, icon: "music.note", title: "Music")
-            compactMenuItem(.settings, icon: "gearshape", title: "Setup")
+            ForEach(menuEntries) { entry in
+                compactMenuItem(
+                    entry.page,
+                    icon: entry.icon,
+                    title: entry.title
+                )
+            }
         }
     }
 
     private func compactMenuItem(
         _ item: Page,
         icon: String,
-        title: String
+        title: LocalizedStringKey
     ) -> some View {
         Button {
-            navigate(to: item)
+            if item == .levels {
+                openLevelSelection(.story)
+            } else {
+                navigate(to: item)
+            }
         } label: {
             VStack(spacing: 6) {
                 Image(systemName: icon)
@@ -622,7 +734,7 @@ struct MenuView: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(item.rawValue)
+        .accessibilityLabel(Text(item.title))
     }
 
     private var menuTopBar: some View {
@@ -649,8 +761,26 @@ struct MenuView: View {
     private var mainMenu: some View {
         VStack(spacing: 12) {
             menuTopBar
+
             menuButtons
+
             characterPreview
+
+            HStack(spacing: 8) {
+                storyMenuButton(
+                    "Main Characters",
+                    icon: "characters"
+                ) {
+                    navigate(to: .storyCast)
+                }
+
+                storyMenuButton(
+                    "Select Prologue",
+                    icon: "prologue"
+                ) {
+                    startMode(.tutorial)
+                }
+            }
 
             Button {
                 navigate(to: .modes)
@@ -658,7 +788,7 @@ struct MenuView: View {
                 HStack(spacing: 8) {
                     PhantomIcon(name: "play", size: 22)
 
-                    Text("SPIELEN")
+                    Text("PLAY")
                         .font(.headline.weight(.black))
                         .tracking(2)
                 }
@@ -672,7 +802,24 @@ struct MenuView: View {
 
     // MARK: - Levels
 
+    private var levelSelectionTitle: LocalizedStringKey {
+        switch levelSelectionMode {
+        case .story: "STORY LEVELS"
+        case .dungeon: "DUNGEON LEVELS"
+        case .tutorial: "PROLOGUE LEVELS"
+        }
+    }
+
+    private var selectableLevels: [AdventureData.Level] {
+        switch levelSelectionMode {
+        case .story: levels
+        case .dungeon: dungeonLevels?.levels ?? []
+        case .tutorial: prologues.compactMap { $0.levels.first }
+        }
+    }
+
     private var levelsPage: some View {
+        let maps = selectableLevels
         let bosses = Set(
             (catalog?.enemies ?? []).compactMap { enemy in
                 enemy.bossName == nil ? nil : enemy.tile.first
@@ -680,31 +827,52 @@ struct MenuView: View {
         )
 
         return VStack(alignment: .leading, spacing: 12) {
-            if levels.isEmpty {
-                Text("Keine Level verfügbar")
-                    .foregroundStyle(Color.secondaryText)
-            } else {
-                LevelMapPreview.legend
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            if levelSelectionMode == .dungeon {
+                randomDungeonCard
             }
 
-            ForEach(levels.indices, id: \.self) { index in
-                let level = levels[index]
+            if maps.isEmpty {
+                Text("No levels available")
+                    .foregroundStyle(Color.secondaryText)
+            } else {
+                LevelMapPreview.legend(
+                    showBoss: levelSelectionMode != .tutorial
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            ForEach(maps.indices, id: \.self) { index in
+                let level = maps[index]
                 Button {
-
-                    selectedMode = .story
-                    selectedLevel = index
-
-                    navigate(to: .game)
+                    switch levelSelectionMode {
+                    case .story:
+                        beginAdventure(.story, level: index, prepared: nil)
+                    case .dungeon:
+                        beginAdventure(
+                            .dungeon,
+                            level: index,
+                            prepared: dungeonLevels
+                        )
+                    case .tutorial:
+                        beginAdventure(
+                            .tutorial,
+                            level: index,
+                            prepared: prologues[index]
+                        )
+                    }
                 } label: {
                     VStack(alignment: .leading, spacing: 12) {
                         LevelMapPreview(level: level, bossTiles: bosses)
 
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Level \(index + 1)")
-                                    .font(.caption.weight(.medium))
-                                    .foregroundStyle(Color.secondaryText)
+                                Text(
+                                    levelSelectionMode == .tutorial
+                                        ? "Prologue \(index + 1)"
+                                        : "Level \(index + 1)"
+                                )
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(Color.secondaryText)
                                 Text(level.name)
                                     .font(.headline)
                                     .foregroundStyle(Color.titleColor)
@@ -719,18 +887,62 @@ struct MenuView: View {
                     .background { cardBackground() }
                 }
                 .buttonStyle(.plain)
-                .accessibilityHint("Startet dieses Level")
+                .accessibilityHint("Starts this level")
             }
         }
+    }
+
+    private var randomDungeonCard: some View {
+        Button {
+            beginAdventure(.dungeon, level: 0, prepared: nil)
+        } label: {
+            HStack(spacing: 12) {
+                if let level = dungeonPreview?.levels.first {
+                    LevelMapPreview(
+                        level: level,
+                        bossTiles: [],
+                        height: 72,
+                        showsMarkers: false
+                    )
+                    .frame(width: 108)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Start Random Run")
+                        .font(.headline)
+                        .foregroundStyle(Color.ghostMint)
+
+                    Text("Procedurally Generated Maps")
+                        .font(.caption)
+                        .foregroundStyle(Color.secondaryText)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+            .background { cardBackground() }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Start Random Run")
     }
 
     // MARK: - Settings
 
     private var settingsPage: some View {
+        VStack(spacing: 12) {
+            orientationSettings
+
+            languageSettings
+
+            MusicSettingsControls(music: music)
+        }
+    }
+
+    private var orientationSettings: some View {
         VStack(alignment: .leading, spacing: 16) {
 
             sectionTitle(
-                "Bildschirmformat",
+                "Screen Orientation",
                 icon: "iphone"
             )
 
@@ -742,13 +954,13 @@ struct MenuView: View {
                 spacing: 12
             ) {
                 orientationButton(
-                    title: "Hochformat",
+                    title: "Portrait",
                     icon: "iphone",
                     landscape: false
                 )
 
                 orientationButton(
-                    title: "Querformat",
+                    title: "Landscape",
                     icon: "iphone.landscape",
                     landscape: true
                 )
@@ -756,7 +968,7 @@ struct MenuView: View {
 
             if orientationError {
                 Label(
-                    "Dieses Fenster lässt den Formatwechsel gerade nicht zu.",
+                    "This window does not currently support changing orientation.",
                     systemImage: "exclamationmark.triangle"
                 )
                 .font(.caption)
@@ -767,6 +979,92 @@ struct MenuView: View {
         .background {
             cardBackground()
         }
+    }
+
+    // MARK: - Language Settings
+
+    private var languageSettings: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            sectionTitle(
+                "Language",
+                icon: "globe"
+            )
+
+            ForEach(AppLanguage.allCases) { language in
+                languageButton(language)
+            }
+        }
+        .padding(16)
+        .background {
+            cardBackground()
+        }
+    }
+
+    private func storyMenuButton(
+        _ title: LocalizedStringKey,
+        icon: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                PhantomIcon(name: icon, size: 26)
+                    .foregroundStyle(Color.ghostMint)
+
+                Text(title)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color.titleColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 64)
+            .background {
+                cardBackground()
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(title))
+    }
+
+    private func languageButton(
+        _ language: AppLanguage
+    ) -> some View {
+
+        let selected = appLanguage == language
+
+        return Button {
+            appLanguage = language
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: language.icon)
+                    .frame(width: 24)
+
+                Text(language.title)
+
+                Spacer()
+
+                Image(
+                    systemName: selected
+                        ? "checkmark.circle.fill"
+                        : "circle"
+                )
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(
+                selected
+                    ? Color.ghostMint
+                    : Color.secondaryText
+            )
+            .padding(14)
+            .frame(minHeight: 44)
+            .background {
+                cardBackground(selected: selected)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(
+            selected ? .isSelected : []
+        )
     }
 
     private var inventory: FighterInventory {
@@ -794,23 +1092,23 @@ struct MenuView: View {
             .font(.title2.bold())
             .foregroundStyle(Color.ghostMint)
             Text(
-                "Story-Bosse bringen 65 Credits. Im Dungeon erhältst du steigende Credits am Portal."
+                "Story bosses award 65 credits. Dungeon portal rewards increase as you progress."
             )
             .font(.subheadline)
             .foregroundStyle(Color.secondaryText)
 
             if let catalog {
-                sectionTitle("Kämpfer", icon: "person.2")
+                sectionTitle("Fighters", icon: "person.2")
                 ForEach(catalog.recruits) { fighter in
                     fighterCard(fighter, inShop: true)
                 }
-                sectionTitle("Mika-Skins", icon: "tshirt")
+                sectionTitle("Mika Skins", icon: "tshirt")
                     .padding(.top, 8)
                 ForEach(catalog.skins.filter { $0.price > 0 }) { skin in
                     skinCard(skin, inShop: true)
                 }
             } else {
-                Text("Der Katalog konnte nicht geladen werden.")
+                Text("The catalog could not be loaded.")
             }
         }
     }
@@ -823,13 +1121,13 @@ struct MenuView: View {
             )
             .foregroundStyle(Color.ghostMint)
             if let catalog {
-                sectionTitle("Deine Kämpfer", icon: "person.2")
+                sectionTitle("Your Fighters", icon: "person.2")
                 ForEach(
                     catalog.fighters.filter { inventory.owned.contains($0.id) }
                 ) { fighter in
                     fighterCard(fighter, inShop: false)
                 }
-                sectionTitle("Deine Mika-Skins", icon: "tshirt")
+                sectionTitle("Your Mika Skins", icon: "tshirt")
                     .padding(.top, 8)
                 ForEach(
                     catalog.skins.filter { inventory.owned.contains($0.id) }
@@ -855,8 +1153,10 @@ struct MenuView: View {
                         }
                     }
                 }
-                Button("Zum Shop", systemImage: "bag") { navigate(to: .shop) }
-                    .buttonStyle(GhostButtonStyle(variant: .secondary))
+                Button("Go to Shop", systemImage: "bag") {
+                    navigate(to: .shop)
+                }
+                .buttonStyle(GhostButtonStyle(variant: .secondary))
             }
         }
     }
@@ -868,8 +1168,10 @@ struct MenuView: View {
                 ForEach(catalog.skins) { skin in
                     skinCard(skin, inShop: false)
                 }
-                Button("Zum Shop", systemImage: "bag") { navigate(to: .shop) }
-                    .buttonStyle(GhostButtonStyle(variant: .secondary))
+                Button("Go to Shop", systemImage: "bag") {
+                    navigate(to: .shop)
+                }
+                .buttonStyle(GhostButtonStyle(variant: .secondary))
             }
         }
     }
@@ -881,9 +1183,9 @@ struct MenuView: View {
             to: fighter.player
         )
         return RosterCard(
-            name: player.name,
+            name: player.fullName,
             detail:
-                "\(player.health) Leben · \(player.human.speed.formatted()) Tempo · \(player.ghost.damage) Geisterschaden · \(player.ghostDuration.formatted()) s Geist",
+                "\(player.health) HP · \(player.human.speed.formatted()) Speed · \(player.ghost.damage) Ghost Damage · \(player.ghostDuration.formatted()) s Ghost Form",
             style: fighter.id == "mika"
                 ? catalog?.skins.first { $0.id == inventory.skinID }?.style
                     ?? .classic
@@ -914,7 +1216,7 @@ struct MenuView: View {
     {
         RosterCard(
             name: skin.name,
-            detail: "Outfit für Mika",
+            detail: "Outfit for Mika",
             style: skin.style,
             hair: catalog?.player.resolvedHair ?? .standard,
             action: cardAction(
@@ -941,23 +1243,52 @@ struct MenuView: View {
         selection: String,
         inShop: Bool
     ) -> RosterCard.Action {
+
         let owned = inventory.owned.contains(id)
+
         if inShop {
-            if owned { return .init(title: "Im Inventar", enabled: false) }
-            let title =
+            if owned {
+                return .init(
+                    title: "Owned",
+                    enabled: false
+                )
+            }
+
+            let title: LocalizedStringKey =
                 inventory.credits >= price
-                ? "Kaufen · \(price) Credits" : "\(price) Credits benötigt"
-            return .init(title: title, enabled: inventory.credits >= price)
+                ? "Buy · \(price) Credits"
+                : "\(price) Credits Required"
+
+            return .init(
+                title: title,
+                enabled: inventory.credits >= price
+            )
         }
-        if !owned { return .init(title: "Im Shop erhältlich", enabled: false) }
-        if id == selection { return .init(title: "Ausgewählt", enabled: false) }
-        return .init(title: "Auswählen", enabled: true)
+
+        if !owned {
+            return .init(
+                title: "Available in Shop",
+                enabled: false
+            )
+        }
+
+        if id == selection {
+            return .init(
+                title: "Selected",
+                enabled: false
+            )
+        }
+
+        return .init(
+            title: "Select",
+            enabled: true
+        )
     }
 
     // MARK: - Orientation Button
 
     private func orientationButton(
-        title: String,
+        title: LocalizedStringKey,
         icon: String,
         landscape: Bool
     ) -> some View {
@@ -1006,7 +1337,11 @@ struct MenuView: View {
         icon: String
     ) -> some View {
         Button {
-            navigate(to: item)
+            if item == .levels {
+                openLevelSelection(.story)
+            } else {
+                navigate(to: item)
+            }
         } label: {
             HStack(spacing: 12) {
 
@@ -1014,7 +1349,7 @@ struct MenuView: View {
                     .foregroundStyle(Color.ghostMint)
                     .frame(width: 24)
 
-                Text(item.rawValue)
+                Text(item.title)
                     .foregroundStyle(Color.titleColor)
 
                 Spacer(minLength: 0)
@@ -1029,10 +1364,11 @@ struct MenuView: View {
     // MARK: - Section Title
 
     private func sectionTitle(
-        _ title: String,
+        _ title: LocalizedStringKey,
         icon: String
     ) -> some View {
-        Label(title.uppercased(), systemImage: icon)
+        Label(title, systemImage: icon)
+            .textCase(.uppercase)
             .font(.headline.weight(.bold))
             .foregroundStyle(Color.ghostMint)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1040,27 +1376,69 @@ struct MenuView: View {
 
     // MARK: - Card Background
 
-    private func cardBackground(
-        selected: Bool = false
-    ) -> some View {
+    private func cardBackground(selected: Bool = false) -> some View {
         RoundedRectangle(cornerRadius: 14)
-            .fill(
-                selected
-                    ? Color.ghostSurfaceElevated
-                    : Color.ghostSurface
-            )
+            .fill(selected ? Color.ghostSurfaceElevated : Color.ghostSurface)
             .overlay {
                 RoundedRectangle(cornerRadius: 14)
                     .strokeBorder(
-                        selected
-                            ? Color.ghostCyan
-                            : Color.ghostBorder,
+                        selected ? Color.ghostCyan : Color.ghostBorder,
                         lineWidth: selected ? 2 : 1
                     )
             }
     }
 
     // MARK: - Navigation
+
+    private func openLevelSelection(_ mode: GameMode) {
+        levelSelectionMode = mode
+        levelsReturnPage = page
+        navigate(to: .levels)
+    }
+
+    private func startMode(_ mode: GameMode) {
+        guard mode == .story else {
+            openLevelSelection(mode)
+            return
+        }
+
+        if prologueSeen {
+            beginAdventure(.story, level: 0, prepared: nil)
+        } else {
+            beginAdventure(
+                .tutorial,
+                level: 0,
+                prepared: prologues.first,
+                precedesStory: true
+            )
+        }
+    }
+
+    private func beginAdventure(
+        _ mode: GameMode,
+        level: Int,
+        prepared: AdventureData?,
+        precedesStory: Bool = false
+    ) {
+        tutorialReturnsToStory = precedesStory
+        selectedMode = mode
+        selectedLevel = level
+        selectedAdventure = prepared
+        gameReturnPage = page
+        navigate(to: .game)
+    }
+
+    private func finishPrologue() {
+        if selectedLevel == 0 { prologueSeen = true }
+        if tutorialReturnsToStory {
+            tutorialReturnsToStory = false
+            selectedLevel = 0
+            selectedAdventure = nil
+            selectedMode = .story
+        } else {
+            navigate(to: gameReturnPage)
+        }
+    }
 
     private func navigate(to destination: Page) {
         withAnimation(
@@ -1083,18 +1461,20 @@ private struct FighterProgressCard: View {
 
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Kämpferstufe \(advancement.level)").font(.headline)
+                Text("Fighter Level \(advancement.level)")
+                    .font(.headline)
+
                 Spacer()
-                Text("Punkte: \(progress.availablePoints)").foregroundStyle(
-                    Color.ghostMint
-                )
+
+                Text("Points: \(progress.availablePoints)")
+                    .foregroundStyle(Color.ghostMint)
             }
             ProgressView(
                 value: Double(advancement.xp),
                 total: Double(advancement.required)
             )
             .tint(.ghostMint)
-            .accessibilityLabel("Erfahrungspunkte")
+            .accessibilityLabel("Experience Points")
             Text("\(advancement.xp) / \(advancement.required) XP")
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(Color.secondaryText)
@@ -1121,8 +1501,8 @@ private struct FighterProgressCard: View {
                     .disabled(
                         progress.availablePoints == 0 || rank >= stat.maxRank
                     )
-                    .accessibilityLabel("Rang für \(title(stat)) erhöhen")
-                    .accessibilityValue("\(rank) von \(stat.maxRank)")
+                    .accessibilityLabel("Increase \(title(stat)) Rank")
+                    .accessibilityValue("\(rank) of \(stat.maxRank)")
                 }
             }
         }
@@ -1132,29 +1512,36 @@ private struct FighterProgressCard: View {
 
     private func title(_ stat: FighterUpgrade) -> String {
         switch stat {
-        case .ghostMastery: "Ghost Mastery"
-        case .power: "Power"
-        case .vitality: "Vitality"
+        case .ghostMastery:
+            String(localized: "Ghost Mastery")
+        case .power:
+            String(localized: "Power")
+        case .vitality:
+            String(localized: "Vitality")
         }
     }
 
     private func effect(_ stat: FighterUpgrade) -> LocalizedStringKey {
         switch stat {
-        case .ghostMastery: "+1 Sekunde Geisterform pro Rang"
-        case .power: "+1 Angriffsschaden pro Rang"
-        case .vitality: "+1 Lebenspunkt pro Rang"
+        case .ghostMastery:
+            "+1 second of ghost form per rank"
+        case .power:
+            "+1 attack damage per rank"
+        case .vitality:
+            "+1 health point per rank"
         }
     }
 }
 
 private struct RosterCard: View {
+
     struct Action {
-        let title: String
+        let title: LocalizedStringKey
         let enabled: Bool
     }
 
     let name: String
-    let detail: String
+    let detail: LocalizedStringKey
     let style: FighterStyle
     let hair: HairAppearance
     let action: Action
@@ -1203,5 +1590,5 @@ private struct RosterCard: View {
 }
 
 #Preview {
-    MenuView(music: GameMusic())
+    MenuView(music: GameMusic(), preferLandscape: .constant(false))
 }

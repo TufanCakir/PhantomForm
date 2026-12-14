@@ -36,17 +36,11 @@ struct CombatEffects {
 
     init(bundle: Bundle = .main, reducedMotion: Bool) {
         self.reducedMotion = reducedMotion
-        if let url = bundle.url(forResource: "Effects", withExtension: "json"),
-            let data = try? Data(contentsOf: url),
-            let decoded = try? JSONDecoder().decode(
-                [String: Recipe].self,
-                from: data
-            )
-        {
-            recipes = decoded.filter { $0.value.valid }
-        } else {
-            recipes = [:]
-        }
+        let decoded = try? GameJSON.effects.decode(
+            [String: Recipe].self,
+            bundle: bundle
+        )
+        recipes = decoded?.filter { $0.value.valid } ?? [:]
         texture = Self.makeTexture()
     }
 

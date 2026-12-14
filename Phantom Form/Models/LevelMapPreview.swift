@@ -55,6 +55,8 @@ struct LevelMapPreview: View {
 
     let level: AdventureData.Level
     let bossTiles: Set<Character>
+    var height: CGFloat = 182
+    var showsMarkers = true
 
     var body: some View {
         Canvas { context, size in
@@ -67,7 +69,7 @@ struct LevelMapPreview: View {
             )
             draw(map, in: context, size: size)
         }
-        .frame(height: 182)
+        .frame(height: height)
         .background {
             RoundedRectangle(cornerRadius: 12)
                 .fill(
@@ -85,9 +87,12 @@ struct LevelMapPreview: View {
         .accessibilityHidden(true)
     }
 
-    static var legend: some View {
+    static func legend(showBoss: Bool) -> some View {
         HStack(spacing: 16) {
-            ForEach([Marker.start, .boss, .portal], id: \.self) { marker in
+            ForEach(
+                showBoss ? [Marker.start, .boss, .portal] : [.start, .portal],
+                id: \.self
+            ) { marker in
                 Label {
                     Text(marker.label)
                 } icon: {
@@ -104,9 +109,10 @@ struct LevelMapPreview: View {
         let width = CGFloat(map.columns + map.rows.count) * 0.86
         let height =
             CGFloat(map.columns + map.rows.count) * 0.46 + map.wallHeight
+        let padding: CGFloat = showsMarkers ? 30 : 14
         let scale = min(
-            max(0, size.width - 30) / width,
-            max(0, size.height - 30) / height
+            max(0, size.width - padding) / width,
+            max(0, size.height - padding) / height
         )
         guard scale > 0 else { return }
 
@@ -191,6 +197,7 @@ struct LevelMapPreview: View {
         )
         terrain.fill(caps, with: .color(color(level.wall, lightness: 0.32)))
 
+        guard showsMarkers else { return }
         for (marker, point) in markers {
             let position = CGPoint(
                 x: origin.x + point.x * scale,

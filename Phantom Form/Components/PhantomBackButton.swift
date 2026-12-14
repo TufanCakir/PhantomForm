@@ -26,6 +26,6 @@ struct PhantomBackButton: View {
                 }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Zurück zum Hauptmenü")
+        .accessibilityLabel("Back to Main Menu")
     }
 }

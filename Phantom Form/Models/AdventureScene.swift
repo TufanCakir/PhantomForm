@@ -21,6 +21,8 @@ final class AdventureScene: SKScene {
         let name: String
         let health: Int
         let maxHealth: Int
+        let phase: Int
+        let phaseCount: Int
     }
 
     struct Status: Equatable {
@@ -36,7 +38,16 @@ final class AdventureScene: SKScene {
         let ghostPercent: Int
         let isFlying: Bool
         let isInvisible: Bool
+        let tutorialLesson: TutorialData.Lesson?
+        let tutorialDialogueIndex: Int
+        let tutorialDialoguePending: Bool
         let boss: BossStatus?
+        let portalOpen: Bool
+        let storyDialogue: StoryData.Dialogue?
+        let storySpeaker: AdventureData.StoryCharacter?
+        let storyDialoguePending: Bool
+        let storyDialogueIndex: Int
+        let storyDialogueCount: Int
     }
 
     private struct Cell: Hashable {
@@ -84,8 +95,16 @@ final class AdventureScene: SKScene {
         let node: GroundNode
         var health: Int
         var engaged = false
-        var pulseTime: TimeInterval = 0
-        var pulseMarker: SKShapeNode?
+        var attackTime: TimeInterval = 0
+        var attackIndex = 0
+        var pendingAttack: BossWindup?
+    }
+
+    private struct BossWindup {
+        let attack: BossProfile.Attack
+        let hazards: [BossHazard]
+        let marker: SKNode
+        let landing: CGPoint?
     }
 
     var movement = CGVector.zero
@@ -106,6 +125,7 @@ final class AdventureScene: SKScene {
     }
 
     private let textures: [AdventureData.Form.Artwork: [MikaHeading: Poses]]
+    private let bossTextures: [String: SKTexture]
     private var walkDistance: CGFloat = 0
     private var attackAnimation: TimeInterval = 0
     private var heading = MikaHeading.front
@@ -136,6 +156,58 @@ final class AdventureScene: SKScene {
     private var health: Int
     private var isGhost = false
     private var ghostCharge = 0
+    private var tutorialStep = TutorialData.Step.movement
+    private var tutorialDialogueIndex = 0
+    private var tutorialMarker: SKNode?
+    private var tutorialPassedGuard = false
+    private var tutorialEnteredWall = false
+
+    private var storyDialogues: [StoryData.Dialogue] = []
+    private var storyDialogueIndex = 0
+
+    private var bossIntroPlayed = false
+    private var bossOutroPlayed = false
+
+    private var currentChapter: StoryData.Chapter? {
+        guard mode == .story, data.tutorial == nil else {
+            return nil
+        }
+
+        return data.story?.chapter(for: levelIndex + 1)
+    }
+
+    private var storyDialoguePending: Bool {
+        storyDialogueIndex < storyDialogues.count
+    }
+
+    private var currentStoryDialogue: StoryData.Dialogue? {
+        guard
+            storyDialogues.indices.contains(
+                storyDialogueIndex
+            )
+        else {
+            return nil
+        }
+
+        return storyDialogues[storyDialogueIndex]
+    }
+
+    private var portalOpen: Bool {
+        enemies.isEmpty && !storyDialoguePending
+            && (data.tutorial == nil || tutorialStep == .portal)
+            && (currentChapter == nil || (bossIntroPlayed && bossOutroPlayed))
+    }
+
+    private var tutorialLesson: TutorialData.Lesson? {
+        data.tutorial?.lessons.first { $0.step == tutorialStep }
+    }
+
+    private var tutorialDialoguePending: Bool {
+        guard let lesson = tutorialLesson, lesson.dialogue.count > 1 else {
+            return false
+        }
+        return tutorialDialogueIndex < lesson.dialogue.count
+    }
     private var ghostTime: TimeInterval = 0
     private var lastStatus: Status?
     private var transforming = false
@@ -149,10 +221,15 @@ final class AdventureScene: SKScene {
         let boss = enemies.first { $0.engaged && $0.spec.bossName != nil }
             .flatMap { enemy in
                 enemy.spec.bossName.map {
-                    BossStatus(
+                    let profile = enemy.spec.bossProfile ?? .standard
+                    let fraction =
+                        Double(enemy.health) / Double(enemy.spec.health)
+                    return BossStatus(
                         name: $0,
                         health: enemy.health,
-                        maxHealth: enemy.spec.health
+                        maxHealth: enemy.spec.health,
+                        phase: profile.phaseIndex(healthFraction: fraction) + 1,
+                        phaseCount: profile.phases?.count ?? 1
                     )
                 }
             }
@@ -173,7 +250,18 @@ final class AdventureScene: SKScene {
             ghostPercent: percent,
             isFlying: isFlying,
             isInvisible: isInvisible,
-            boss: boss
+            tutorialLesson: tutorialLesson,
+            tutorialDialogueIndex: tutorialDialogueIndex,
+            tutorialDialoguePending: tutorialDialoguePending,
+            boss: boss,
+            portalOpen: portalOpen,
+            storyDialogue: currentStoryDialogue,
+            storySpeaker: currentStoryDialogue.flatMap { line in
+                data.campaign.storyCast.first { $0.id == line.speaker }
+            },
+            storyDialoguePending: storyDialoguePending,
+            storyDialogueIndex: storyDialogueIndex,
+            storyDialogueCount: storyDialogues.count,
         )
     }
 
@@ -187,10 +275,12 @@ final class AdventureScene: SKScene {
         textures: [AdventureData.Form.Artwork: [MikaHeading: Poses]],
         reducedMotion: Bool,
         startingLevel: Int = 0,
-        fighter: AdventureData.Player? = nil
+        fighter: AdventureData.Player? = nil,
+        bossTextures: [String: SKTexture] = [:]
     ) {
         self.data = data
         self.textures = textures
+        self.bossTextures = bossTextures
         self.reducedMotion = reducedMotion
         effects = CombatEffects(reducedMotion: reducedMotion)
         invisibilityShader = CombatEffects.invisibilityShader(
@@ -235,33 +325,76 @@ final class AdventureScene: SKScene {
     }
 
     func transform() {
-        guard phase == .playing, !transforming, !isGhost, ghostCharge == 100
+        guard phase == .playing, !transforming, !isGhost, ghostCharge == 100,
+            !tutorialDialoguePending, !storyDialoguePending,
+            data.tutorial == nil || tutorialStep == .transformation
         else { return }
         ghostCharge = 0
         changeForm(toGhost: true)
     }
 
     func toggleFlight() {
-        guard phase == .playing, isGhost, !transforming else { return }
+        guard phase == .playing, isGhost, !transforming,
+            !tutorialDialoguePending, !storyDialoguePending,
+            data.tutorial == nil || tutorialStep.hasReached(.flight)
+        else { return }
         isFlying.toggle()
+        if isFlying, data.tutorial != nil, tutorialStep == .flight {
+            enterTutorialStep(.invisibility)
+        }
         publish()
     }
 
     func toggleInvisibility() {
-        guard phase == .playing, isGhost, !transforming else { return }
+        guard phase == .playing, isGhost, !transforming,
+            !tutorialDialoguePending, !storyDialoguePending,
+            data.tutorial == nil || tutorialStep.hasReached(.invisibility)
+        else { return }
         isInvisible.toggle()
 
         if isInvisible {
             // Lose the current target and cancel attacks that were still being aimed.
             for index in enemies.indices {
                 enemies[index].engaged = false
-                enemies[index].pulseMarker?.removeFromParent()
-                enemies[index].pulseMarker = nil
-                enemies[index].pulseTime = 0
+                enemies[index].pendingAttack?.marker.removeFromParent()
+                enemies[index].pendingAttack = nil
+                enemies[index].attackTime = 0
             }
         }
 
         updateGhostAppearance()
+        publish()
+    }
+
+    private func startStoryDialogue(
+        _ dialogues: [StoryData.Dialogue]
+    ) {
+        guard !dialogues.isEmpty, !storyDialoguePending else { return }
+
+        storyDialogues = dialogues
+        storyDialogueIndex = 0
+        movement = .zero
+        // SKActions drive transformation and projectiles, independently of update(_:).
+        world.isPaused = true
+        updatePortal()
+        publish()
+    }
+
+    func continueStoryDialogue() {
+        guard storyDialoguePending else {
+            return
+        }
+
+        storyDialogueIndex += 1
+
+        if !storyDialoguePending {
+            storyDialogues.removeAll()
+            storyDialogueIndex = 0
+            movement = .zero
+            world.isPaused = false
+            updatePortal()
+        }
+
         publish()
     }
 
@@ -349,19 +482,37 @@ final class AdventureScene: SKScene {
         )
         ghostTime = toGhost ? fighter.ghostDuration : 0
         updateArtwork()
+        if data.tutorial != nil {
+            if toGhost, tutorialStep == .transformation {
+                enterTutorialStep(.flight)
+            } else if !toGhost, tutorialStep == .returnToHuman {
+                enterTutorialStep(.portal)
+            }
+        }
+    }
+
+    private func finishBossEncounter(_ boss: AdventureData.Enemy) {
+        guard !bossOutroPlayed, let chapter = currentChapter,
+            boss.bossName != nil, boss.bossID == chapter.bossID
+        else { return }
+        bossOutroPlayed = true
+        startStoryDialogue(chapter.afterBoss)
     }
 
     func attack() {
-        guard phase == .playing, !transforming, attackCooldown <= 0 else {
-            return
-        }
-        attackCooldown = form.cooldown
+        guard phase == .playing, !transforming, attackCooldown <= 0,
+            !tutorialDialoguePending, !storyDialoguePending,
+            data.tutorial == nil
+                || [.combat, .energy, .ghostAttack].contains(tutorialStep)
+        else { return }
 
         let target = enemies.indices
             .filter { index in
                 let point = enemies[index].node.groundPosition
-                return separation(player.groundPosition, point) <= form.range
-                    && clearPath(to: point)
+                let range = separation(player.groundPosition, point)
+                return range <= form.range && clearPath(to: point)
+                    && (data.tutorial == nil || tutorialStep != .ghostAttack
+                        || range > fighter.human.range)
             }
             .min {
                 separation(
@@ -374,6 +525,16 @@ final class AdventureScene: SKScene {
                     )
             }
 
+        if let target, let chapter = currentChapter,
+            enemies[target].spec.bossName != nil,
+            enemies[target].spec.bossID == chapter.bossID,
+            !bossIntroPlayed
+        {
+            checkBossEncounter()
+            return
+        }
+
+        attackCooldown = form.cooldown
         let origin = Self.project(player.groundPosition, height: 15 + lift)
         let end: CGPoint
         if let target {
@@ -392,15 +553,24 @@ final class AdventureScene: SKScene {
             if !isInvisible { enemies[target].engaged = true }
             if enemies[target].health <= 0 {
                 let defeated = enemies.remove(at: target)
-                if !isGhost {
-                    ghostCharge = min(100, ghostCharge + defeated.spec.charge)
+                if data.tutorial != nil {
+                    tutorialEnemyDefeated()
+                } else {
+                    if !isGhost {
+                        ghostCharge = min(
+                            100,
+                            ghostCharge + defeated.spec.charge
+                        )
+                    }
+                    onProgress?(
+                        .defeatedEnemy(isBoss: defeated.spec.bossName != nil)
+                    )
                 }
-                onProgress?(
-                    .defeatedEnemy(isBoss: defeated.spec.bossName != nil)
-                )
-                defeated.pulseMarker?.removeFromParent()
+                defeated.pendingAttack?.marker.removeFromParent()
                 node.removeFromParent()
+                finishBossEncounter(defeated.spec)
                 updatePortal()
+                if storyDialoguePending { return }
             } else {
                 node.run(
                     .sequence([
@@ -495,10 +665,17 @@ final class AdventureScene: SKScene {
         let elapsed =
             previousTime.map { min(0.05, max(0, currentTime - $0)) } ?? 0
         previousTime = currentTime
-        guard phase == .playing else { return }
+        guard phase == .playing,
+            !tutorialDialoguePending,
+            !storyDialoguePending
+        else {
+            return
+        }
 
         defer { publish() }
-        if isGhost, !transforming {
+        if isGhost, !transforming,
+            data.tutorial == nil || tutorialStep == .returnToHuman
+        {
             ghostTime = max(0, ghostTime - elapsed)
             if ghostTime == 0 { changeForm(toGhost: false) }
         }
@@ -551,13 +728,26 @@ final class AdventureScene: SKScene {
         updateGhostEffects()
         if isGhost { player.zPosition = 3_100 }
         updateCamera()
-        if !isInvisible { updateEnemies(elapsed: elapsed) }
+        updateTutorialPosition(from: previousPosition)
+        checkBossEncounter()
+
+        guard !storyDialoguePending else {
+            return
+        }
+        if !isInvisible,
+            data.tutorial == nil
+                || [.combat, .energy, .invisibility].contains(tutorialStep)
+        {
+            updateEnemies(elapsed: elapsed)
+        }
         guard phase == .playing else { return }
 
-        if enemies.isEmpty,
+        if portalOpen,
             separation(player.groundPosition, portalAnchor.groundPosition) < 14
         {
-            onProgress?(.leftLevel(number: levelIndex + 1))
+            if data.tutorial == nil {
+                onProgress?(.leftLevel(number: levelIndex + 1))
+            }
             if levelIndex + 1 == data.levels.count {
                 stopFlightTrail()
                 isInvisible = false
@@ -573,6 +763,137 @@ final class AdventureScene: SKScene {
         }
     }
 
+    func continueTutorialDialogue() {
+        guard tutorialDialoguePending else { return }
+        tutorialDialogueIndex += 1
+        publish()
+    }
+
+    private func tutorialEnemyDefeated() {
+        switch tutorialStep {
+        case .combat where enemies.isEmpty:
+            enterTutorialStep(.awakening)
+        case .energy:
+            let total = tutorialLesson?.spawns?.count ?? 1
+            ghostCharge = 100 * (total - enemies.count) / total
+            if ghostCharge == 100 { enterTutorialStep(.transformation) }
+        case .ghostAttack where isGhost && enemies.isEmpty:
+            enterTutorialStep(.returnToHuman)
+        default:
+            break
+        }
+    }
+
+    private func enterTutorialStep(_ step: TutorialData.Step) {
+        tutorialStep = step
+        tutorialDialogueIndex = 0
+        if tutorialDialoguePending { movement = .zero }
+
+        tutorialMarker?.removeFromParent()
+        tutorialMarker = nil
+        guard let lesson = tutorialLesson else { return }
+        if let target = lesson.target {
+            let marker = SKShapeNode(ellipseOf: CGSize(width: 26, height: 17))
+            marker.position = Self.project(
+                tutorialPosition(column: target.column, row: target.row),
+                height: 1
+            )
+            marker.fillColor = .cyan.withAlphaComponent(0.20)
+            marker.strokeColor = .cyan
+            marker.lineWidth = 2
+            marker.glowWidth = 4
+            marker.zPosition = 3_120
+            if step == .awakening {
+                let reactor = SKShapeNode(
+                    ellipseOf: CGSize(width: 32, height: 48)
+                )
+                reactor.position.y = 25
+                reactor.fillColor = .magenta.withAlphaComponent(0.20)
+                reactor.strokeColor = .cyan
+                reactor.lineWidth = 3
+                reactor.glowWidth = 5
+                marker.addChild(reactor)
+            }
+            world.addChild(marker)
+            tutorialMarker = marker
+        }
+        for spawnPoint in lesson.spawns ?? [] {
+            if let spec = data.campaign.enemies.first(where: {
+                $0.tile == spawnPoint.tile
+            }) {
+                spawn(
+                    spec,
+                    at: tutorialPosition(
+                        column: spawnPoint.column,
+                        row: spawnPoint.row
+                    )
+                )
+            }
+        }
+        updatePortal()
+        publish()
+    }
+
+    private func tutorialPosition(column: Int, row: Int) -> CGPoint {
+        Cell(column: column, row: data.levels[levelIndex].map.count - 1 - row)
+            .center
+    }
+
+    private func updateTutorialPosition(from previous: CGPoint) {
+        guard let lesson = tutorialLesson, let target = lesson.target else {
+            return
+        }
+        let current = player.groundPosition
+        if tutorialStep == .invisibility, isInvisible,
+            let guardPosition = enemies.first?.node.groundPosition,
+            previous.x < guardPosition.x, current.x >= guardPosition.x
+        {
+            tutorialPassedGuard = true
+        }
+        if tutorialStep == .wall, isGhost, wasInsideWall {
+            tutorialEnteredWall = true
+        }
+
+        let marker = tutorialPosition(column: target.column, row: target.row)
+        guard separation(current, marker) < 22 else { return }
+        switch tutorialStep {
+        case .movement:
+            enterTutorialStep(.combat)
+        case .awakening:
+            let origin = Self.project(marker, height: 25)
+            effects.burst(.transformation, at: origin, in: world)
+            if !reducedMotion {
+                let rupture = SKShapeNode(
+                    ellipseOf: CGSize(width: 32, height: 48)
+                )
+                rupture.position = origin
+                rupture.strokeColor = .cyan
+                rupture.glowWidth = 7
+                rupture.lineWidth = 3
+                rupture.zPosition = 3_121
+                world.addChild(rupture)
+                rupture.run(
+                    .sequence([
+                        .group([
+                            .scale(to: 2, duration: 0.35),
+                            .fadeOut(withDuration: 0.35),
+                        ]),
+                        .removeFromParent(),
+                    ])
+                )
+            }
+            enterTutorialStep(.energy)
+        case .invisibility where isInvisible && tutorialPassedGuard:
+            for enemy in enemies { enemy.node.removeFromParent() }
+            enemies.removeAll()
+            enterTutorialStep(.wall)
+        case .wall where tutorialEnteredWall && !wasInsideWall:
+            enterTutorialStep(.ghostAttack)
+        default:
+            break
+        }
+    }
+
     private func updateEnemies(elapsed: TimeInterval) {
         let playerCell = Cell(player.groundPosition)
         if routedFrom != playerCell {
@@ -583,6 +904,11 @@ final class AdventureScene: SKScene {
             let steps =
                 distance[Cell(enemies[index].node.groundPosition)] ?? Int.max
             let isBoss = enemies[index].spec.bossName != nil
+            if isBoss, let chapter = currentChapter,
+                enemies[index].spec.bossID == chapter.bossID, !bossIntroPlayed
+            {
+                continue
+            }
             if steps <= (isBoss ? 4 : 5) { enemies[index].engaged = true }
             guard enemies[index].engaged else { continue }
 
@@ -651,8 +977,42 @@ final class AdventureScene: SKScene {
         flightTrail = nil
     }
 
+    private func checkBossEncounter() {
+
+        guard !bossIntroPlayed,
+            !storyDialoguePending,
+            let chapter = currentChapter,
+            let boss = enemies.first(where: {
+                $0.spec.bossName != nil && $0.spec.bossID == chapter.bossID
+            })
+        else {
+            return
+        }
+
+        let point = boss.node.groundPosition
+
+        guard
+            separation(
+                player.groundPosition,
+                point
+            ) <= max(150, form.range),
+            clearPath(to: point)
+        else {
+            return
+        }
+
+        bossIntroPlayed = true
+
+        startStoryDialogue(chapter.beforeBoss)
+    }
+
     private func loadLevel() {
+        world.isPaused = false
         world.removeAllChildren()
+        previousTime = nil
+        tutorialMarker = nil
+        tutorialPassedGuard = false
+        tutorialEnteredWall = false
         flightTrail = nil
         wasInsideWall = false
         isInvisible = false
@@ -755,6 +1115,12 @@ final class AdventureScene: SKScene {
                 }
             }
         }
+        storyDialogues.removeAll()
+        storyDialogueIndex = 0
+
+        bossIntroPlayed = false
+        bossOutroPlayed = false
+
         lastSafeGround = player.groundPosition
         portal.lineWidth = 2
         world.addChild(portalAnchor)
@@ -762,6 +1128,8 @@ final class AdventureScene: SKScene {
         world.addChild(player)
         updateArtwork()
         updateCamera()
+        if data.tutorial != nil { enterTutorialStep(.movement) }
+        if let chapter = currentChapter { startStoryDialogue(chapter.intro) }
         publish()
     }
 
@@ -865,6 +1233,29 @@ final class AdventureScene: SKScene {
 
     private func spawn(_ spec: AdventureData.Enemy, at point: CGPoint) {
         let radius = spec.radius
+        if let texture = storyBossTexture(for: spec) {
+            let node = GroundNode()
+            node.groundPosition = point
+            node.addChild(shadow(width: radius * 2))
+            let portrait = bossSprite(texture, height: 75)
+            node.addChild(portrait)
+            if !reducedMotion, spec.storyCharacterID == "anima" {
+                portrait.run(
+                    .repeatForever(
+                        .sequence([
+                            .moveBy(x: 0, y: 4, duration: 0.9),
+                            .moveBy(x: 0, y: -4, duration: 0.9),
+                        ])
+                    )
+                )
+            }
+            world.addChild(node)
+            enemies.append(
+                Opponent(spec: spec, node: node, health: spec.health)
+            )
+            return
+        }
+
         let silhouette = CGMutablePath()
         silhouette.move(to: CGPoint(x: -radius, y: -radius))
         silhouette.addQuadCurve(
@@ -911,96 +1302,167 @@ final class AdventureScene: SKScene {
         enemies.append(Opponent(spec: spec, node: node, health: spec.health))
     }
 
+    private func storyBossTexture(for spec: AdventureData.Enemy) -> SKTexture? {
+        guard mode == .story, let id = spec.storyCharacterID else { return nil }
+        return bossTextures[id]
+    }
+
+    private func bossSprite(_ texture: SKTexture, height: CGFloat)
+        -> SKSpriteNode
+    {
+        let size = texture.size()
+        let sprite = SKSpriteNode(
+            texture: texture,
+            size: CGSize(
+                width: height * size.width / size.height,
+                height: height
+            )
+        )
+        sprite.anchorPoint = CGPoint(x: 0.5, y: 0.10)
+        sprite.zPosition = 2
+        return sprite
+    }
+
     private func updateBoss(
         at index: Int,
         toward playerCell: Cell,
         elapsed: TimeInterval
     ) {
         let enemy = enemies[index]
-        let origin = enemy.node.groundPosition
+        enemies[index].attackTime = max(0, enemy.attackTime - elapsed)
 
-        let profile = enemy.spec.bossProfile ?? .standard
-
-        let range = CGFloat(profile.range)
-
-        // MARK: - Execute Attack
-
-        if let marker = enemy.pulseMarker {
-
-            enemies[index].pulseTime -= elapsed
-
-            guard enemies[index].pulseTime <= 0 else {
-                return
+        if let pending = enemy.pendingAttack {
+            guard enemies[index].attackTime == 0 else { return }
+            enemies[index].pendingAttack = nil
+            enemies[index].attackTime = pending.attack.cooldown
+            if let landing = pending.landing {
+                enemy.node.groundPosition = landing
             }
-
-            enemies[index].pulseMarker = nil
-            enemies[index].pulseTime = profile.cooldown
-
-            marker.fillColor = .red.withAlphaComponent(0.55)
-
-            marker.run(
-                .sequence([
-                    .fadeOut(withDuration: 0.25),
-                    .removeFromParent(),
-                ])
-            )
+            for case let area as SKShapeNode in pending.marker.children {
+                area.fillColor = area.strokeColor.withAlphaComponent(0.45)
+            }
+            if reducedMotion {
+                pending.marker.run(
+                    .sequence([.wait(forDuration: 0.16), .removeFromParent()])
+                )
+            } else {
+                pending.marker.run(
+                    .sequence([
+                        .fadeOut(withDuration: 0.24), .removeFromParent(),
+                    ])
+                )
+            }
 
             if invulnerability <= 0,
-                separation(origin, player.groundPosition) <= range,
-                clearPath(to: origin)
+                pending.hazards.contains(where: {
+                    $0.contains(player.groundPosition)
+                        && clearPath(to: $0.origin)
+                })
             {
-
                 takeDamage(enemy.spec.damage)
             }
-
             return
         }
 
-        // MARK: - Cooldown
-
-        enemies[index].pulseTime = max(
-            0,
-            enemy.pulseTime - elapsed
+        let profile = enemy.spec.bossProfile ?? .standard
+        let attacks = profile.attacks(
+            healthFraction: Double(enemy.health) / Double(enemy.spec.health)
         )
-
-        // MARK: - Prepare Attack
-
-        if separation(origin, player.groundPosition) <= range,
+        let attack = attacks[enemy.attackIndex % attacks.count]
+        let origin = enemy.node.groundPosition
+        if separation(origin, player.groundPosition) <= attack.range,
             clearPath(to: origin)
         {
-
-            guard enemies[index].pulseTime == 0 else {
-                return
-            }
-
-            let marker = SKShapeNode(
-                ellipseOf: CGSize(
-                    width: range * 2,
-                    height: range * 2 * Self.pitch
-                )
-            )
-
-            let accent = color(enemy.spec.color)
-
-            marker.position = Self.project(origin)
-            marker.zPosition = 1
-            marker.strokeColor = accent
-            marker.lineWidth = 2
-            marker.fillColor = accent.withAlphaComponent(0.24)
-
-            world.addChild(marker)
-
-            enemies[index].pulseMarker = marker
-            enemies[index].pulseTime = profile.windup
-
+            guard enemies[index].attackTime == 0 else { return }
+            let pending = bossWindup(for: enemy, attack: attack)
+            enemies[index].pendingAttack = pending
+            enemies[index].attackTime = attack.windup
+            enemies[index].attackIndex += 1
+            world.addChild(pending.marker)
         } else {
-
-            moveEnemy(
-                enemy,
-                toward: playerCell,
-                elapsed: elapsed
-            )
+            moveEnemy(enemy, toward: playerCell, elapsed: elapsed)
         }
+    }
+
+    private func bossWindup(for enemy: Opponent, attack: BossProfile.Attack)
+        -> BossWindup
+    {
+        let origin = enemy.node.groundPosition
+        let target = player.groundPosition
+        let distance = separation(origin, target)
+        let direction =
+            distance > 0
+            ? CGVector(
+                dx: (target.x - origin.x) / distance,
+                dy: (target.y - origin.y) / distance
+            )
+            : CGVector(dx: 1, dy: 0)
+        let range = CGFloat(attack.range)
+        let width = CGFloat(attack.width ?? 20)
+        let hazards: [BossHazard]
+        var landing: CGPoint?
+        var clones: [CGPoint] = []
+        switch attack.pattern {
+        case .pulse:
+            hazards = [.circle(center: origin, radius: range)]
+        case .ring:
+            hazards = [
+                .ring(center: origin, outer: range, inner: range - width)
+            ]
+        case .beam:
+            hazards = [
+                .lane(
+                    origin: origin,
+                    direction: direction,
+                    length: range,
+                    halfWidth: width
+                )
+            ]
+        case .shadowStep:
+            // Lock all three silhouettes to the floor before the player reacts.
+            let offset = width * 1.8
+            let side = CGVector(
+                dx: direction.dy * offset,
+                dy: -direction.dx * offset
+            )
+            clones = [
+                CGPoint(x: target.x + side.dx, y: target.y + side.dy),
+                CGPoint(x: target.x - side.dx, y: target.y - side.dy),
+            ].filter { canStand(at: $0, radius: min(enemy.spec.radius, 13)) }
+            landing =
+                clones.first
+                ?? (canStand(at: target, radius: 13) ? target : nil)
+            hazards = ([target] + clones).map {
+                .circle(center: $0, radius: width)
+            }
+        }
+
+        let marker = SKNode()
+        marker.name = "boss-telegraph"
+        marker.zPosition = 1
+        let accent = color(enemy.spec.color)
+        for hazard in hazards {
+            let area = SKShapeNode(path: hazard.path { Self.project($0) })
+            area.strokeColor = accent
+            area.fillColor = accent.withAlphaComponent(0.25)
+            area.lineWidth = 2
+            marker.addChild(area)
+        }
+        if let texture = storyBossTexture(for: enemy.spec) {
+            for point in clones {
+                let clone = bossSprite(texture, height: 62)
+                clone.name = "shadow-clone"
+                clone.position = Self.project(point)
+                clone.alpha = 0.37
+                marker.addChild(clone)
+            }
+        }
+        return BossWindup(
+            attack: attack,
+            hazards: hazards,
+            marker: marker,
+            landing: landing
+        )
     }
 
     private func moveEnemy(
@@ -1063,7 +1525,10 @@ final class AdventureScene: SKScene {
             x: node.groundPosition.x + delta.dx * amount,
             y: node.groundPosition.y
         )
-        let phasing = node === player && isGhost
+        let phasing =
+            node === player && isGhost
+            && (data.tutorial == nil
+                || [.wall, .ghostAttack].contains(tutorialStep))
         if canStand(at: nextX, radius: radius, phasing: phasing) {
             node.groundPosition = nextX
         }
@@ -1110,6 +1575,7 @@ final class AdventureScene: SKScene {
     }
 
     private func takeDamage(_ amount: Int) {
+        guard !storyDialoguePending else { return }
         health = max(0, health - amount)
         invulnerability = 1.5
         player.run(
@@ -1178,11 +1644,9 @@ final class AdventureScene: SKScene {
     private func updatePortal() {
         let accent = color(data.levels[levelIndex].portal)
         portal.strokeColor =
-            enemies.isEmpty ? accent : accent.withAlphaComponent(0.28)
-        portal.fillColor = accent.withAlphaComponent(
-            enemies.isEmpty ? 0.36 : 0.08
-        )
-        portal.glowWidth = enemies.isEmpty ? 5 : 0
+            portalOpen ? accent : accent.withAlphaComponent(0.28)
+        portal.fillColor = accent.withAlphaComponent(portalOpen ? 0.36 : 0.08)
+        portal.glowWidth = portalOpen ? 5 : 0
     }
 
     private func publish() {

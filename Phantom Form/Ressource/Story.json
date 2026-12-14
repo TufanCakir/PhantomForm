@@ -1,0 +1,794 @@
+{
+    "levels": [
+        {
+            "level": 1,
+            "bossID": "L",
+            "intro": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Der Ausschlag am Reaktor war kein Unfall. Jemand speist Energie zurück ins Labor."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Der Wächter bewacht die Leitung, die zum ersten Riss führt."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Das Portal trägt dieselbe Signatur wie unsere Verbindung."
+                }
+            ]
+        },
+        {
+            "level": 2,
+            "bossID": "K",
+            "intro": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Die Kristalle speichern Geräusche. Manche stammen aus einem Reich, das ich nicht mehr kenne."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Dieser Koloss reagiert auf die Schwingungen der Kristalle."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text": "Ich habe ein Wort gehört: Aether."
+                }
+            ]
+        },
+        {
+            "level": 3,
+            "bossID": "N",
+            "intro": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Nebel liegt selbst dort, wo kein Wind weht. Er kommt durch den Riss."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text": "Der Regent hält den Übergang unter Verschluss."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Der nächste Riss führt zurück zur Forschungsstation."
+                }
+            ]
+        },
+        {
+            "level": 4,
+            "bossID": "R",
+            "intro": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Jemand hat meine Messdaten gelöscht. Nur der Name Veyron blieb im Log stehen."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Experiment Zero trägt noch die Energie des Reaktors."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Die Station hat den Schleier vermessen, lange bevor du hier warst."
+                }
+            ]
+        },
+        {
+            "level": 5,
+            "bossID": "C",
+            "intro": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Diese Kanäle haben früher Energie abgeleitet. Jetzt fließt sie in die Gegenrichtung."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text": "Etwas bewegt sich mit der Strömung. Halte Abstand."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text": "Die Strömung zeigt uns den Eingang zum Friedhof."
+                }
+            ]
+        },
+        {
+            "level": 6,
+            "bossID": "G",
+            "intro": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Auf einigen Gräbern fehlen die Namen. Als hätte sie jemand aus der Welt gelöscht."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Der Wächter reagiert auf Stimmen. Vielleicht bewacht er auch die Erinnerung an sie."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Die Namen wurden absichtlich aus den Grabplatten gekratzt."
+                }
+            ]
+        },
+        {
+            "level": 7,
+            "bossID": "S",
+            "intro": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Ich erkenne das Zeichen an diesen Türen. Es stand auch auf einem meiner ersten Erinnerungsfetzen."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text": "Der Seelenhüter trägt das gleiche Zeichen."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Hinter den Türen wurde etwas versiegelt, das nach draußen wollte."
+                }
+            ]
+        },
+        {
+            "level": 8,
+            "bossID": "E",
+            "intro": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Der Reaktor hier und der in der Forschungsstation bilden ein Paar."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text": "Der Titan steht zwischen uns und dem Energiekern."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Über diesen Kern hat jemand Verbindung zum Aether-Reich aufgenommen."
+                }
+            ]
+        },
+        {
+            "level": 9,
+            "bossID": "D",
+            "intro": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Wenn ich durch den Riss sehe, verschwimmen beide Seiten."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Der Dimensionsbrecher vergrößert den Riss mit jedem Schlag."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Der Übergang ist stabil genug, um die Geisterseite zu betreten."
+                }
+            ]
+        },
+        {
+            "level": 10,
+            "bossID": "W",
+            "intro": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Ich kenne diesen Himmel. Ich erinnere mich nur nicht daran, wann ich ihn gesehen habe."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Der Monarch trägt eine Krone aus Aether. Er ist wohl ein Verwalter, kein König."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Die Krone zeigt eine Festung. Dort sollten wir weitersuchen."
+                }
+            ]
+        },
+        {
+            "level": 11,
+            "bossID": "F",
+            "intro": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Diese Festung wurde gegen etwas gebaut, das von innen kam."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Die Wachen gehorchen noch Befehlen aus einer längst vergangenen Zeit."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text": "Im Siegel steht ein Name: Nox."
+                }
+            ]
+        },
+        {
+            "level": 12,
+            "bossID": "M",
+            "intro": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Die Gänge wiederholen sich. Sie versuchen, unsere Erinnerungen nachzubauen."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Der Seelenjäger lauert in dem Gang, der sich nicht wiederholt."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Eine Erinnerung blieb übrig: Ich stand vor einer verschlossenen Kammer."
+                }
+            ]
+        },
+        {
+            "level": 13,
+            "bossID": "V",
+            "intro": [
+                {
+                    "speaker": "anima",
+                    "text": "Hier verschluckt die Dunkelheit sogar den Klang."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Der Schatten vor uns bewegt sich unabhängig von den Wänden."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Etwas hat uns beobachtet. Und es kennt meinen Namen."
+                }
+            ]
+        },
+        {
+            "level": 14,
+            "bossID": "A",
+            "intro": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Der Palast gehörte den Herrschern des Aether-Reichs."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text": "Der letzte Wächter lässt niemanden zum Kern."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Auf dem Thron ist ein Bild von zwei Welten, die ineinanderstürzen."
+                }
+            ]
+        },
+        {
+            "level": 15,
+            "bossID": "X",
+            "intro": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Der Phantomkern hält den Schleier gespannt. Wenn er bricht, folgt ihm der Rest."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Der Wächter schlägt auf die Versiegelung ein. Wir müssen dazwischen."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Wir haben Zeit gewonnen. Nox sucht bestimmt einen zweiten Zugang."
+                }
+            ]
+        },
+        {
+            "level": 16,
+            "bossID": "X",
+            "intro": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "In den Spiegeln sehe ich Türen, die es auf unserer Seite nicht gibt."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Einer der Wächter hat die Spiegel absichtlich verdreht."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text": "Die Spiegel zeigen einen Weg zum alten Archiv."
+                }
+            ]
+        },
+        {
+            "level": 17,
+            "bossID": "F",
+            "intro": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Das Register zählt Menschen und Geister als Bewohner desselben Reichs."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Der Wächter verteidigt den einzigen unversehrten Folianten."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Dies ist nur das Verzeichnis. Die eigentlichen Erinnerungen liegen tiefer."
+                }
+            ]
+        },
+        {
+            "level": 18,
+            "bossID": "R",
+            "intro": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Die Linsen sind auf bestimmte Bruchstellen im Schleier gerichtet."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Der Wächter steht vor der Linse, die auf die Menschenwelt zeigt."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Nox hat die Bruchstellen miteinander verbunden. Das ist kein Zufall."
+                }
+            ]
+        },
+        {
+            "level": 19,
+            "bossID": "D",
+            "intro": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Jemand hat hier Spuren gelegt und sie dann absichtlich verwischt."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Der Wächter bewacht einen Ausgang, der in keinem Plan steht."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Auf der anderen Seite der Tür steht ein Zeichen aus Schatten."
+                }
+            ]
+        },
+        {
+            "level": 20,
+            "bossID": "W",
+            "intro": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Die Linien auf dem Boden zeigen, wo beide Reiche sich einen Himmel teilten."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text": "Der Wächter hält die Kreuzung geschlossen."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Wir können zum Gewölbe. Dort lagern die alten Aether-Siegel."
+                }
+            ]
+        },
+        {
+            "level": 21,
+            "bossID": "M",
+            "intro": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Die Siegel hier speichern Energie und Erinnerungen zugleich."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Der Jäger zieht beides aus den Siegeln. Wir müssen ihn aufhalten."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Ein Siegel spricht von Anima. Es muss noch mehr davon geben."
+                }
+            ]
+        },
+        {
+            "level": 22,
+            "bossID": "V",
+            "intro": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Die Arena wurde für Prüfungen gebaut, deren Sieger zum Archiv durften."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Der Gegner dort wartet auf ein Zeichen. Das Portal hinter ihm bleibt zu."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text": "Damit haben wir den Zugang zum Dimensionsgarten."
+                }
+            ]
+        },
+        {
+            "level": 23,
+            "bossID": "A",
+            "intro": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Diese Pflanzen wachsen nur dort, wo der Schleier dünn ist."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text": "Der Wächter schließt die Passage zum Nexus."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text": "Eine Wurzel führt direkt in den Nexus der Seelen."
+                }
+            ]
+        },
+        {
+            "level": 24,
+            "bossID": "K",
+            "intro": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Hier kreuzen sich die Erinnerungen der Toten. Das Archiv muss dahinter liegen."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Der Wächter hat sich vor dem einzigen stabilen Übergang niedergelassen."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Hinter dieser Schwelle haben die Archivare ihre wichtigsten Erinnerungen versteckt."
+                }
+            ]
+        },
+        {
+            "level": 25,
+            "bossID": "N",
+            "intro": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Ich erkenne die Handschrift im Siegel. Sie ist meine."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Der letzte Wächter blockiert die Schwelle zum inneren Archiv."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Geh vor. Ich muss wissen, was von mir darin geblieben ist."
+                }
+            ]
+        },
+        {
+            "level": 26,
+            "bossID": "anima",
+            "intro": [
+                {
+                    "speaker": "mika",
+                    "text": "Das ist also das Archiv der verlorenen Seelen."
+                },
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Hier liegen meine Erinnerungen. Aber etwas darin wehrt sich gegen uns."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Das Archiv hat mir Gestalt gegeben. Besiege dieses Echo, Mika Veyron, bevor es mich wieder einschließt."
+                },
+                {
+                    "speaker": "mika",
+                    "text": "Dann hole ich dich da raus."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Jetzt erinnere ich mich. Ich half, den Schleier zu errichten, als Nox das Aether-Reich mit der Menschenwelt verschmelzen wollte."
+                },
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Und du hast dich dabei selbst im Schleier eingeschlossen."
+                },
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Ja. Umbra war dort. Er muss wissen, wie Nox zurückgekehrt ist."
+                }
+            ]
+        },
+        {
+            "level": 27,
+            "bossID": "umbra",
+            "intro": [
+                {
+                    "speaker": "mika",
+                    "text": "Umbra! Anima erinnert sich an dich."
+                },
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Ich erinnere mich an deine Stimme. Du hast mir damals zugerufen, ich soll dich zurücklassen."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "umbra",
+                    "text":
+                        "Ich habe dich gewarnt, weil Nox bereits wusste, wie man den Schleier von innen öffnet."
+                },
+                {
+                    "speaker": "mika",
+                    "text": "Warum hältst du mich dann auf?"
+                },
+                {
+                    "speaker": "umbra",
+                    "text":
+                        "Weil du mit deiner Doppelnatur sein letzter Schlüssel bist. Zeig mir, dass du diese Kraft beherrschst."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "umbra",
+                    "text":
+                        "Ich habe das Siegel bewacht, seit Anima verschwunden ist. Nox hat seine Bruchstellen mit den Resonatoren verbunden."
+                },
+                {
+                    "speaker": "anima",
+                    "text": "Dann führt unsere Spur zu Sonus."
+                },
+                {
+                    "speaker": "umbra",
+                    "text": "Findet ihn, bevor Nox den letzten Ton anschlägt."
+                }
+            ]
+        },
+        {
+            "level": 28,
+            "bossID": "sonus",
+            "intro": [
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Der ganze Tempel schwingt. Ist das schon der Resonator?"
+                },
+                {
+                    "speaker": "anima",
+                    "text": "Er antwortet auf unsere Verbindung. Bleib bei mir."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "sonus",
+                    "text":
+                        "Nox hat meinen eigenen Ton gegen mich gestimmt. Wenn du näher kommst, trifft dich jede Druckwelle."
+                },
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Dann bringe ich den Takt durcheinander, bis du wieder frei bist."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "sonus",
+                    "text":
+                        "Der Angriff ist verstummt. Nox braucht vier Töne für die Verschmelzung. Drei hat er schon."
+                },
+                {
+                    "speaker": "anima",
+                    "text": "Und der vierte ist der Klang unserer Verbindung."
+                },
+                {
+                    "speaker": "sonus",
+                    "text": "Geht zum Thron. Ich dämpfe den Resonator von hier."
+                }
+            ]
+        },
+        {
+            "level": 29,
+            "bossID": "nox",
+            "intro": [
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Hier habe ich den Schleier geschlossen. Damals dachte ich, ich hätte Nox für immer aufgehalten."
+                },
+                {
+                    "speaker": "mika",
+                    "text": "Diesmal gehen wir beide wieder hier raus."
+                }
+            ],
+            "beforeBoss": [
+                {
+                    "speaker": "nox",
+                    "text":
+                        "Mika Veyron. Du beweist, dass beide Welten in einem Körper Platz haben. Mit deiner Kraft kann ich sie endlich wieder vereinen."
+                },
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Du willst das Aether-Reich um jeden Preis zurück. Die Menschenwelt würde dabei untergehen."
+                },
+                {
+                    "speaker": "mika",
+                    "text": "Unsere Verbindung gehört uns, Nox."
+                }
+            ],
+            "afterBoss": [
+                {
+                    "speaker": "nox",
+                    "text":
+                        "Die Menschen haben eine Welt behalten. Mein Volk musste mit den Trümmern leben."
+                },
+                {
+                    "speaker": "anima",
+                    "text":
+                        "Ich erinnere mich jetzt an beide Welten. Wir können dem Aether-Reich helfen, ohne den Schleier niederzureißen."
+                },
+                {
+                    "speaker": "mika",
+                    "text":
+                        "Der letzte Ton ist verstummt. Lass uns mit Sonus und Umbra nach einem anderen Weg suchen."
+                }
+            ]
+        }
+    ]
+}

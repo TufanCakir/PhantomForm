@@ -81,7 +81,8 @@ nonisolated struct DifficultyScaling {
             radius: enemy.radius,
             charge: enemy.charge,
             bossName: enemy.bossName,
-            bossProfile: enemy.bossProfile
+            bossProfile: enemy.bossProfile,
+            storyCharacterID: enemy.storyCharacterID
         )
     }
 

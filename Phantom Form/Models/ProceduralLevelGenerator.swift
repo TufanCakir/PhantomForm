@@ -32,69 +32,56 @@ nonisolated struct ProceduralLevelGenerator {
         }
     }
 
-    // MARK: - Environment
+    struct Configuration: Decodable {
+        struct Level: Decodable {
+            let width: Int
+            let height: Int
+            let rooms: Int
+            let enemiesPerRoom: Int
 
-    private struct Environment {
+            var isValid: Bool {
+                (15...40).contains(width) && (15...64).contains(height)
+                    && (2...12).contains(rooms)
+                    && (0...20).contains(enemiesPerRoom)
+            }
+        }
 
-        let name: String
-        let floor: String
-        let wall: String
-        let portal: String
-        let wallHeight: Double
+        struct Environment: Decodable {
+            let name: String
+            let floor: String
+            let wall: String
+            let portal: String
+            let wallHeight: Double
+
+            var isValid: Bool {
+                !name.isEmpty && (20...55).contains(wallHeight)
+                    && [floor, wall, portal].allSatisfy {
+                        $0.count == 6 && UInt32($0, radix: 16) != nil
+                    }
+            }
+        }
+
+        let levels: [Level]
+        let environments: [Environment]
+
+        var isValid: Bool {
+            (1...30).contains(levels.count) && levels.allSatisfy(\.isValid)
+                && !environments.isEmpty && environments.allSatisfy(\.isValid)
+        }
     }
-
-    private static let environments: [Environment] = [
-
-        .init(
-            name: "Schwellenlabor",
-            floor: "162C3C",
-            wall: "285063",
-            portal: "82FFD0",
-            wallHeight: 32
-        ),
-
-        .init(
-            name: "Kristallminen",
-            floor: "2B2243",
-            wall: "554470",
-            portal: "DEB4FF",
-            wallHeight: 38
-        ),
-
-        .init(
-            name: "Nebelzitadelle",
-            floor: "19372F",
-            wall: "356454",
-            portal: "ACFF90",
-            wallHeight: 44
-        ),
-
-        .init(
-            name: "Phantomdimension",
-            floor: "102C26",
-            wall: "285C48",
-            portal: "00E5FF",
-            wallHeight: 48
-        ),
-
-        .init(
-            name: "Verlorenes Heiligtum",
-            floor: "221C38",
-            wall: "493B68",
-            portal: "A78BFA",
-            wallHeight: 50
-        ),
-    ]
 
     // MARK: - Error
 
     enum GenerationError: LocalizedError {
 
+        case invalidConfiguration
         case missingBoss
         case insufficientRooms
 
         var errorDescription: String? {
             switch self {
+            case .invalidConfiguration:
+                "Ungültige Einstellungen in dungeon_levels.json."
             case .missingBoss:
                 "Es wurde kein Boss in Enemies.json gefunden."
 
@@ -108,39 +95,41 @@ nonisolated struct ProceduralLevelGenerator {
 
     static func generateCampaign(
         campaign: AdventureData.Campaign,
-        levelCount: Int = 5
+        configuration: Configuration
     ) throws -> [AdventureData.Level] {
-
-        try (0..<min(max(levelCount, 1), 30)).map { index in
-
-            try generateLevel(
+        guard configuration.isValid else {
+            throw GenerationError.invalidConfiguration
+        }
+        return try configuration.levels.enumerated().map { index, layout in
+            guard let environment = configuration.environments.randomElement()
+            else {
+                throw GenerationError.invalidConfiguration
+            }
+            return try generateLevel(
                 campaign: campaign,
-                difficulty: index + 1
+                difficulty: index + 1,
+                layout: layout,
+                environment: environment
             )
         }
     }
 
-    // MARK: - Level
-
-    static func generateLevel(
+    private static func generateLevel(
         campaign: AdventureData.Campaign,
-        difficulty: Int = 1
+        difficulty: Int,
+        layout: Configuration.Level,
+        environment: Configuration.Environment
     ) throws -> AdventureData.Level {
-
-        let difficulty = min(max(difficulty, 1), 30)
-
-        let width = min(40, 25 + difficulty * 2)
-        let height = min(64, 37 + difficulty * 3)
-        let roomCount = min(12, 4 + difficulty)
-
-        let environment = environments.randomElement()!
+        let width = layout.width
+        let height = layout.height
+        let roomCount = layout.rooms
 
         let regularEnemies = campaign.enemies.filter {
             $0.bossName == nil
         }
 
         let bosses = campaign.enemies.filter {
-            $0.bossName != nil
+            $0.bossName != nil && $0.storyCharacterID == nil
         }
 
         guard let boss = bosses.randomElement(),
@@ -225,7 +214,7 @@ nonisolated struct ProceduralLevelGenerator {
 
         for room in rooms.dropFirst().dropLast() {
 
-            let enemyCount = min(6, 2 + difficulty)
+            let enemyCount = layout.enemiesPerRoom
 
             var positions: [(x: Int, y: Int)] = []
 

@@ -12,9 +12,12 @@ struct IconExporterView: View {
 
     private struct PresetHexColor: Identifiable {
         let id = UUID()
-        let name: String
+        let name: LocalizedStringKey
         let hex: String
-        var color: Color { Color(hex: hex) }
+
+        var color: Color {
+            Color(hex: hex)
+        }
     }
 
     private let hexPresets: [PresetHexColor] = [
@@ -34,7 +37,7 @@ struct IconExporterView: View {
     @State private var textColor: Color = .titleColor
     @State private var fontScale: CGFloat = 0.52
     @State private var letterSpacingRatio: CGFloat = 0.02
-    @State private var exportMessage = "Bereit zum Export"
+    @State private var exportMessage: LocalizedStringKey = "Ready to export"
     @State private var showCustomColors = false
 
     private var iconView: some View {
@@ -58,13 +61,13 @@ struct IconExporterView: View {
 
                         VStack(spacing: 14) {
                             ColorPicker(
-                                "Hintergrundfarbe",
+                                "Background Color",
                                 selection: $backgroundColor,
                                 supportsOpacity: false
                             )
 
                             ColorPicker(
-                                "Textfarbe",
+                                "Text Color",
                                 selection: $textColor,
                                 supportsOpacity: false
                             )
@@ -74,26 +77,36 @@ struct IconExporterView: View {
 
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack {
-                                    Text("Schriftgröße")
+                                    Text("Font Size")
                                     Spacer()
-                                    Text("\(Int(fontScale * 100)) %")
-                                        .monospacedDigit()
-                                        .foregroundStyle(
-                                            Color.titleColor.opacity(0.65)
+                                    Text(
+                                        fontScale,
+                                        format: .percent.precision(
+                                            .fractionLength(0)
                                         )
+                                    )
+                                    .monospacedDigit()
+                                    .foregroundStyle(
+                                        Color.titleColor.opacity(0.65)
+                                    )
                                 }
                                 Slider(value: $fontScale, in: 0.25...0.78)
                             }
 
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack {
-                                    Text("Buchstabenabstand")
+                                    Text("Letter Spacing")
                                     Spacer()
-                                    Text("\(Int(letterSpacingRatio * 100)) %")
-                                        .monospacedDigit()
-                                        .foregroundStyle(
-                                            Color.titleColor.opacity(0.65)
+                                    Text(
+                                        letterSpacingRatio,
+                                        format: .percent.precision(
+                                            .fractionLength(0)
                                         )
+                                    )
+                                    .monospacedDigit()
+                                    .foregroundStyle(
+                                        Color.titleColor.opacity(0.65)
+                                    )
                                 }
                                 Slider(
                                     value: $letterSpacingRatio,
@@ -118,7 +131,7 @@ struct IconExporterView: View {
                             exportIcon()
                         } label: {
                             Label(
-                                "App-Icon speichern",
+                                "Save App Icon",
                                 systemImage: "square.and.arrow.down"
                             )
                         }
@@ -131,12 +144,12 @@ struct IconExporterView: View {
                             ShareLink(
                                 item: Image(uiImage: uiImage),
                                 preview: SharePreview(
-                                    "AppIcon",
+                                    "App Icon",
                                     image: Image(uiImage: uiImage)
                                 )
                             ) {
                                 Label(
-                                    "Icon direkt teilen / sichern",
+                                    "Share / Save Icon",
                                     systemImage: "square.and.arrow.up"
                                 )
                             }
@@ -169,7 +182,7 @@ struct IconExporterView: View {
                     Button {
                         showCustomColors.toggle()
                     } label: {
-                        Label("Eigene Farben", systemImage: "paintpalette")
+                        Label("Custom Colors", systemImage: "paintpalette")
                     }
                 }
             }
@@ -187,25 +200,31 @@ struct IconExporterView: View {
 
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
-                    Text("Eigene Farben")
+                    Text("Custom Colors")
                         .font(.headline)
                         .foregroundStyle(Color.titleColor)
 
                     Spacer()
 
-                    Button("Fertig") {
+                    Button("Done") {
                         showCustomColors = false
                     }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.startColor)
                 }
 
-                presetGroup(title: "Hintergrund", selection: $backgroundColor)
+                presetGroup(
+                    title: "Background",
+                    selection: $backgroundColor
+                )
 
                 Divider()
                     .overlay(Color.titleColor.opacity(0.16))
 
-                presetGroup(title: "Text", selection: $textColor)
+                presetGroup(
+                    title: "Text",
+                    selection: $textColor
+                )
             }
             .padding(18)
             .background(
@@ -224,7 +243,7 @@ struct IconExporterView: View {
     }
 
     private func presetGroup(
-        title: String,
+        title: LocalizedStringKey,
         selection: Binding<Color>
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -288,7 +307,7 @@ struct IconExporterView: View {
         guard let uiImage = renderIconImage(),
             let pngData = uiImage.pngData()
         else {
-            exportMessage = "Fehler beim Rendern des Bildes."
+            exportMessage = "Failed to render image."
             return
         }
 
@@ -300,9 +319,9 @@ struct IconExporterView: View {
 
         do {
             try pngData.write(to: url)
-            print("✅ AppIcon lokal gespeichert unter:\n\(url.path)")
+            print("✅ App icon saved locally at:\n\(url.path)")
         } catch {
-            print("❌ Lokaler Speicherfehler: \(error.localizedDescription)")
+            print("❌ Local storage error: \(error.localizedDescription)")
         }
 
         saveToPhotoLibrary(pngData: pngData)
@@ -313,13 +332,14 @@ struct IconExporterView: View {
             guard status == .authorized || status == .limited else {
                 Task { @MainActor in
                     exportMessage =
-                        "Zugriff auf Fotos verweigert. Bitte in den Einstellungen erlauben."
+                        "Photo library access denied. Please allow access in Settings."
                 }
                 return
             }
 
             PHPhotoLibrary.shared().performChanges({
                 let creationRequest = PHAssetCreationRequest.forAsset()
+
                 creationRequest.addResource(
                     with: .photo,
                     data: pngData,
@@ -329,10 +349,13 @@ struct IconExporterView: View {
                 Task { @MainActor in
                     if success {
                         exportMessage =
-                            "✅ Erfolgreich in Fotos & Dateien gespeichert!"
-                    } else if let error = error {
+                            "Successfully saved to Photos!"
+                    } else if let error {
                         exportMessage =
-                            "Fehler beim Speichern in Fotos: \(error.localizedDescription)"
+                            "Failed to save to Photos: \(error.localizedDescription)"
+                    } else {
+                        exportMessage =
+                            "Failed to save to Photos."
                     }
                 }
             }

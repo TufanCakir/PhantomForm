@@ -71,8 +71,8 @@ struct ContentView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(
             direction < 0
-                ? "Vorheriger Style"
-                : "Nächster Style"
+                ? "Previous Style"
+                : "Next Style"
         )
     }
 
@@ -104,13 +104,11 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
         .tint(.ghostMint)
         .fullScreenCover(isPresented: $showExporter) {
-
             NavigationStack {
-
                 IconExporterView()
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
-                            Button("Schließen", systemImage: "xmark") {
+                            Button("Close", systemImage: "xmark") {
                                 showExporter = false
                             }
                         }
@@ -172,19 +170,14 @@ struct ContentView: View {
     // MARK: - Top Bar
 
     private var topBar: some View {
-
         HStack {
-
             if let onExit {
-
                 iconButton(
                     "chevron.left",
-                    label: "Zurück",
+                    label: "Back",
                     action: onExit
                 )
-
             } else {
-
                 Color.clear
                     .frame(width: 44, height: 44)
             }
@@ -200,7 +193,7 @@ struct ContentView: View {
 
             iconButton(
                 "square.and.arrow.up",
-                label: "App-Icon exportieren"
+                label: "Export App Icon"
             ) {
                 showExporter = true
             }
@@ -211,15 +204,13 @@ struct ContentView: View {
     // MARK: - Header
 
     private var header: some View {
-
         VStack(spacing: 4) {
-
             PhantomFormGreenTitle()
 
             Text(
                 portalOpen
-                    ? "JENSEITS DER SCHWELLE"
-                    : "SCHWELLENLABOR"
+                    ? "BEYOND THE THRESHOLD"
+                    : "THRESHOLD LAB"
             )
             .font(.caption2.weight(.semibold))
             .tracking(2)
@@ -302,15 +293,16 @@ struct ContentView: View {
     // MARK: - Stage
 
     private var stage: some View {
-
         GhostStage(
             isGhost: isGhost,
             portalOpen: portalOpen,
             transformationStarted: transformationStarted,
             style: selectedStyle,
-            hair: catalog?.recruits.first { $0.style == selectedStyle }?.player
-                .resolvedHair
-                ?? catalog?.player.resolvedHair ?? .standard
+            hair: catalog?.recruits.first {
+                $0.style == selectedStyle
+            }?.player.resolvedHair
+                ?? catalog?.player.resolvedHair
+                ?? .standard
         )
         .aspectRatio(1, contentMode: .fit)
         .clipShape(.rect(cornerRadius: 16))
@@ -322,7 +314,9 @@ struct ContentView: View {
                 )
         }
         .accessibilityLabel(
-            "\(selectedStyle == .classic ? "Mika" : selectedStyle.rawValue.capitalized) in \(isGhost ? "Geisterform" : "Alltagsform")"
+            isGhost
+                ? "\(selectedStyle == .classic ? "Mika" : selectedStyle.rawValue.capitalized) in Ghost Form"
+                : "\(selectedStyle == .classic ? "Mika" : selectedStyle.rawValue.capitalized) in Human Form"
         )
     }
 
@@ -425,12 +419,10 @@ struct ContentView: View {
     }
 
     private func actionLabel(
-        _ title: String,
+        _ title: LocalizedStringKey,
         icon: String
     ) -> some View {
-
         HStack(spacing: 5) {
-
             PhantomIcon(name: icon, size: 26)
 
             Text(title)
@@ -445,12 +437,10 @@ struct ContentView: View {
 
     private func iconButton(
         _ icon: String,
-        label: String,
+        label: LocalizedStringKey,
         action: @escaping () -> Void
     ) -> some View {
-
         Button(action: action) {
-
             Image(systemName: icon)
                 .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(Color.ghostMint)
@@ -461,7 +451,7 @@ struct ContentView: View {
                 )
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        .accessibilityLabel(Text(label))
     }
 
     // MARK: - Background
