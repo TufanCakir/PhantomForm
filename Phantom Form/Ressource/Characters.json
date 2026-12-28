@@ -234,6 +234,114 @@
                     "ghostColor": "F2F5FA"
                 }
             }
+        },
+        {
+            "id": "lyra",
+            "price": 120,
+            "style": {
+                "preset": "vex",
+                "top": "113D4D",
+                "accent": "64FFE2",
+                "pants": "192B48",
+                "ghost": "12616D"
+            },
+            "player": {
+                "name": "Lyra",
+                "surname": "Vale",
+                "health": 9,
+                "human": {
+                    "artwork": "mikaHuman",
+                    "speed": 148,
+                    "damage": 2,
+                    "range": 85,
+                    "cooldown": 0.24
+                },
+                "ghost": {
+                    "artwork": "mikaGhost",
+                    "speed": 182,
+                    "damage": 3,
+                    "range": 200,
+                    "cooldown": 0.26
+                },
+                "ghostDuration": 15,
+                "hair": {
+                    "style": "swept",
+                    "humanColor": "125164",
+                    "ghostColor": "B2FFF5"
+                }
+            }
+        },
+        {
+            "id": "orin",
+            "price": 165,
+            "style": {
+                "preset": "atlas",
+                "top": "583428",
+                "accent": "FFBB54",
+                "pants": "302733",
+                "ghost": "763524"
+            },
+            "player": {
+                "name": "Orin",
+                "surname": "Stahl",
+                "health": 17,
+                "human": {
+                    "artwork": "mikaHuman",
+                    "speed": 98,
+                    "damage": 3,
+                    "range": 92,
+                    "cooldown": 0.42
+                },
+                "ghost": {
+                    "artwork": "mikaGhost",
+                    "speed": 132,
+                    "damage": 6,
+                    "range": 175,
+                    "cooldown": 0.49
+                },
+                "ghostDuration": 12,
+                "hair": {
+                    "style": "short",
+                    "humanColor": "6D3827",
+                    "ghostColor": "FFD8A0"
+                }
+            }
+        },
+        {
+            "id": "sora",
+            "price": 195,
+            "style": {
+                "preset": "nyx",
+                "top": "45224F",
+                "accent": "FF9DDD",
+                "pants": "272142",
+                "ghost": "732E77"
+            },
+            "player": {
+                "name": "Sora",
+                "surname": "Linde",
+                "health": 11,
+                "human": {
+                    "artwork": "mikaHuman",
+                    "speed": 118,
+                    "damage": 2,
+                    "range": 110,
+                    "cooldown": 0.34
+                },
+                "ghost": {
+                    "artwork": "mikaGhost",
+                    "speed": 150,
+                    "damage": 4,
+                    "range": 230,
+                    "cooldown": 0.38
+                },
+                "ghostDuration": 17,
+                "hair": {
+                    "style": "braided",
+                    "humanColor": "873F78",
+                    "ghostColor": "FFE3FA"
+                }
+            }
         }
     ],
     "storyCast": [

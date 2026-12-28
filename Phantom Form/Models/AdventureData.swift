@@ -119,6 +119,7 @@ nonisolated struct AdventureData {
         let radius: Double
         let charge: Int
         let bossName: String?
+        var inRandomDungeon: Bool? = nil
         var bossProfile: BossProfile? = nil
         var storyCharacterID: String? = nil
 

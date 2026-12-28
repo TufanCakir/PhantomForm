@@ -125,11 +125,11 @@ nonisolated struct ProceduralLevelGenerator {
         let roomCount = layout.rooms
 
         let regularEnemies = campaign.enemies.filter {
-            $0.bossName == nil
+            $0.bossName == nil && $0.inRandomDungeon != false
         }
 
         let bosses = campaign.enemies.filter {
-            $0.bossName != nil && $0.storyCharacterID == nil
+            $0.bossName != nil && $0.inRandomDungeon != false
         }
 
         guard let boss = bosses.randomElement(),

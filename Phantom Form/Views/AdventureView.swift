@@ -71,12 +71,10 @@ struct AdventureView: View {
                             dialoguePending: status.tutorialDialoguePending
                         ) { scene.continueTutorialDialogue() }
                     } else {
-                        AdventureHUD(status: status, playerName: playerName)
-                            .padding(12)
-                            .background(
-                                .black.opacity(0.65),
-                                in: .rect(cornerRadius: 16)
-                            )
+                        AdventureHUD(
+                            status: status,
+                            playerName: playerName
+                        )
                     }
 
                     Spacer(minLength: 0)
@@ -86,9 +84,15 @@ struct AdventureView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
                 .frame(maxWidth: 700)
-                .disabled(status.storyDialoguePending)
-                .accessibilityHidden(status.storyDialoguePending)
-
+                .allowsHitTesting(
+                    status.phase == .playing && !status.storyDialoguePending
+                )
+                .disabled(
+                    status.phase != .playing || status.storyDialoguePending
+                )
+                .accessibilityHidden(
+                    status.phase != .playing || status.storyDialoguePending
+                )
                 if let dialogue = status.storyDialogue,
                     status.storyDialoguePending
                 {
@@ -114,9 +118,13 @@ struct AdventureView: View {
                 }
 
                 if status.phase != .playing {
-                    result(status.phase, retry: { scene.retry() })
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(.black.opacity(0.45))
+                    result(status.phase) {
+                        scene.retry()
+                        self.status = scene.status
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.black.opacity(0.65))
+                    .zIndex(100)
                 }
             } else if let loadError {
                 VStack(spacing: 12) {
@@ -433,69 +441,6 @@ private struct TutorialHUD: View {
         }
         .padding(12)
         .background(.black.opacity(0.78), in: .rect(cornerRadius: 14))
-    }
-}
-
-private struct AdventureHUD: View {
-    let status: AdventureScene.Status
-    let playerName: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(status.level)
-                    .font(.headline)
-
-                Spacer()
-
-                Text("Level \(status.levelNumber)/\(status.levelCount)")
-                    .font(.subheadline.monospacedDigit())
-            }
-
-            HStack {
-                Label(
-                    "\(playerName) \(status.health)/\(status.maxHealth)",
-                    systemImage: "heart.fill"
-                )
-
-                Spacer()
-
-                if status.portalOpen {
-                    Label(
-                        "Portal Open",
-                        systemImage: "circle.hexagongrid.fill"
-                    )
-                } else {
-                    Text("Ghosts: \(status.enemies)")
-                }
-            }
-            .font(.subheadline)
-
-            if let boss = status.boss {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text(boss.name)
-                            .font(.caption.weight(.semibold))
-
-                        if boss.phaseCount > 1 {
-                            Spacer()
-
-                            Text("Phase \(boss.phase)/\(boss.phaseCount)")
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(Color.secondaryText)
-                        }
-                    }
-
-                    ProgressView(
-                        value: Double(boss.health),
-                        total: Double(boss.maxHealth)
-                    )
-                    .tint(.orange)
-                    .accessibilityLabel("Boss Health")
-                }
-                .padding(.top, 4)
-            }
-        }
     }
 }
 

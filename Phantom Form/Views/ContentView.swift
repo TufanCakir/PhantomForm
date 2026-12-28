@@ -19,7 +19,7 @@ struct ContentView: View {
     @State private var portalOpen = false
     @State private var catalog: AdventureData.Campaign?
     @State private var transformationStarted: Date?
-    @State private var selectedStyle: FighterStyle = .classic
+    @State private var selectedID = "mika"
 
     private var formColor: Color {
         isGhost ? .phantomForm : .humanForm
@@ -29,12 +29,26 @@ struct ContentView: View {
         transformationStarted != nil
     }
 
-    private var styles: [FighterStyle] {
-        FighterStyle.allCases
+    private var styles: [String] {
+        guard let catalog else { return ["mika"] }
+        return catalog.fighters.map(\.id)
+            + catalog.skins.map(\.id).filter { $0 != "classic" }
+    }
+
+    private var selectedFighter: AdventureData.Fighter? {
+        catalog?.fighters.first { $0.id == selectedID }
+    }
+
+    private var selectedSkin: AdventureData.Skin? {
+        catalog?.skins.first { $0.id == selectedID }
+    }
+
+    private var selectedName: String {
+        selectedFighter?.player.name ?? selectedSkin?.name ?? "Mika"
     }
 
     private var styleIndex: Int {
-        styles.firstIndex(of: selectedStyle) ?? 0
+        styles.firstIndex(of: selectedID) ?? 0
     }
 
     private func changeStyle(_ direction: Int) {
@@ -46,7 +60,7 @@ struct ContentView: View {
             (styleIndex + direction + styles.count)
             % styles.count
 
-        selectedStyle = styles[nextIndex]
+        selectedID = styles[nextIndex]
     }
 
     private func styleArrow(direction: Int) -> some View {
@@ -237,9 +251,9 @@ struct ContentView: View {
 
                 VStack(spacing: 4) {
                     Text(
-                        selectedStyle == .classic
+                        selectedID == "mika"
                             ? "MIKA"
-                            : selectedStyle.rawValue.uppercased()
+                            : selectedName.uppercased()
                     )
                     .font(.title3.weight(.black))
                     .tracking(2)
@@ -248,7 +262,7 @@ struct ContentView: View {
                     .minimumScaleFactor(0.6)
 
                     Text(
-                        selectedStyle.isFighter
+                        selectedFighter != nil
                             ? "FIGHTER"
                             : "SKIN"
                     )
@@ -269,7 +283,7 @@ struct ContentView: View {
                 ForEach(styles, id: \.self) { style in
                     Capsule()
                         .fill(
-                            selectedStyle == style
+                            selectedID == style
                                 ? Color.ghostMint
                                 : Color.ghostBorder
                         )
@@ -297,9 +311,9 @@ struct ContentView: View {
             isGhost: isGhost,
             portalOpen: portalOpen,
             transformationStarted: transformationStarted,
-            style: selectedStyle,
+            style: selectedFighter?.style ?? selectedSkin?.style ?? .classic,
             hair: catalog?.recruits.first {
-                $0.style == selectedStyle
+                $0.id == selectedID
             }?.player.resolvedHair
                 ?? catalog?.player.resolvedHair
                 ?? .standard
@@ -315,8 +329,8 @@ struct ContentView: View {
         }
         .accessibilityLabel(
             isGhost
-                ? "\(selectedStyle == .classic ? "Mika" : selectedStyle.rawValue.capitalized) in Ghost Form"
-                : "\(selectedStyle == .classic ? "Mika" : selectedStyle.rawValue.capitalized) in Human Form"
+                ? "\(selectedName) in Ghost Form"
+                : "\(selectedName) in Human Form"
         )
     }
 
@@ -342,9 +356,9 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 2) {
 
                 Text(
-                    selectedStyle == .classic
+                    selectedID == "mika"
                         ? "MIKA"
-                        : selectedStyle.rawValue.uppercased()
+                        : selectedName.uppercased()
                 )
                 .font(.subheadline.weight(.black))
                 .foregroundStyle(Color.titleColor)

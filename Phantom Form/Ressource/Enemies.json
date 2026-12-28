@@ -238,6 +238,7 @@
     },
     {
         "tile": "U",
+        "inRandomDungeon": true,
         "color": "A78BFA",
         "health": 42,
         "speed": 52,
@@ -432,6 +433,129 @@
                             "range": 88,
                             "windup": 1.15,
                             "cooldown": 0.85
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    {
+        "tile": "f",
+        "color": "FFAD55",
+        "health": 2,
+        "speed": 82,
+        "damage": 1,
+        "radius": 7,
+        "charge": 18
+    },
+    {
+        "tile": "j",
+        "color": "57FADB",
+        "health": 4,
+        "speed": 52,
+        "damage": 1,
+        "radius": 11,
+        "charge": 22
+    },
+    {
+        "tile": "t",
+        "color": "F091DF",
+        "health": 7,
+        "speed": 29,
+        "damage": 2,
+        "radius": 15,
+        "charge": 32
+    },
+    {
+        "tile": "Y",
+        "color": "56FBE1",
+        "health": 36,
+        "speed": 38,
+        "damage": 2,
+        "radius": 20,
+        "charge": 0,
+        "bossName": "Gezeitenhüter",
+        "bossProfile": {
+            "range": 55,
+            "windup": 1,
+            "cooldown": 1.5,
+            "phases": [
+                {
+                    "atOrBelowHealth": 1,
+                    "attacks": [
+                        {
+                            "pattern": "ring",
+                            "range": 100,
+                            "windup": 1.1,
+                            "cooldown": 1.55,
+                            "width": 22
+                        }
+                    ]
+                },
+                {
+                    "atOrBelowHealth": 0.5,
+                    "attacks": [
+                        {
+                            "pattern": "beam",
+                            "range": 170,
+                            "windup": 1.1,
+                            "cooldown": 1.55,
+                            "width": 22
+                        },
+                        {
+                            "pattern": "ring",
+                            "range": 100,
+                            "windup": 1.1,
+                            "cooldown": 1.55,
+                            "width": 22
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    {
+        "tile": "Z",
+        "color": "FF924D",
+        "health": 44,
+        "speed": 38,
+        "damage": 2,
+        "radius": 20,
+        "charge": 0,
+        "bossName": "Ascheschmied",
+        "bossProfile": {
+            "range": 55,
+            "windup": 1,
+            "cooldown": 1.5,
+            "phases": [
+                {
+                    "atOrBelowHealth": 1,
+                    "attacks": [
+                        {
+                            "pattern": "pulse",
+                            "range": 66,
+                            "windup": 1.1,
+                            "cooldown": 1.55,
+                            "width": 22
+                        }
+                    ]
+                },
+                {
+                    "atOrBelowHealth": 0.5,
+                    "attacks": [
+                        {
+                            "pattern": "shadowStep",
+                            "range": 120,
+                            "windup": 1.1,
+                            "cooldown": 1.55,
+                            "width": 22
+                        },
+                        {
+                            "pattern": "pulse",
+                            "range": 66,
+                            "windup": 1.1,
+                            "cooldown": 1.55,
+                            "width": 22
                         }
                     ]
                 }

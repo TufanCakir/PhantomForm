@@ -9,7 +9,25 @@
         "id": "aurora",
         "name": "Polarlicht",
         "price": 65,
-        "style": "aurora"
+        "style": {
+            "preset": "aurora",
+            "top": "266394",
+            "accent": "00E5FF",
+            "pants": "6546A8",
+            "ghost": "243B7A"
+        }
+    },
+    {
+        "id": "inferno",
+        "name": "Inferno",
+        "price": 150,
+        "style": {
+            "preset": "aurora",
+            "top": "8B0000",
+            "accent": "FF6600",
+            "pants": "241212",
+            "ghost": "FF3300"
+        }
     },
     {
         "id": "street",
@@ -70,5 +88,53 @@
         "name": "Sovereign",
         "price": 400,
         "style": "sovereign"
+    },
+    {
+        "id": "brine",
+        "name": "Tiefseeleuchten",
+        "price": 80,
+        "style": {
+            "preset": "spectral",
+            "top": "103546",
+            "accent": "43FFD2",
+            "pants": "122035",
+            "ghost": "09566D"
+        }
+    },
+    {
+        "id": "copper",
+        "name": "Kupferfunke",
+        "price": 125,
+        "style": {
+            "preset": "street",
+            "top": "673522",
+            "accent": "FFC76B",
+            "pants": "29232F",
+            "ghost": "84351D"
+        }
+    },
+    {
+        "id": "orchid",
+        "name": "Nachtorchidee",
+        "price": 175,
+        "style": {
+            "preset": "royal",
+            "top": "452045",
+            "accent": "FF93DE",
+            "pants": "201B3E",
+            "ghost": "74358D"
+        }
+    },
+    {
+        "id": "opal",
+        "name": "Sonnenopal",
+        "price": 225,
+        "style": {
+            "preset": "solar",
+            "top": "F1DDA4",
+            "accent": "FF794B",
+            "pants": "425260",
+            "ghost": "974758"
+        }
     }
 ]

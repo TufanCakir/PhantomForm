@@ -16,16 +16,14 @@ struct Phantom_FormApp: App {
         case menu
     }
 
-    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.scenePhase)
+    private var scenePhase
+
     @Environment(\.accessibilityReduceMotion)
     private var reduceMotion
 
     @State private var music = GameMusic()
     @State private var screen: AppScreen = .start
-    @State private var orientationError = false
-
-    @AppStorage("preferLandscape")
-    private var preferLandscape = false
 
     @AppStorage("appLanguage")
     private var appLanguage: AppLanguage = .system
@@ -61,25 +59,11 @@ struct Phantom_FormApp: App {
                     .transition(.opacity)
 
                 case .menu:
-                    MenuView(
-                        music: music,
-                        preferLandscape: $preferLandscape,
-                        orientationError: orientationError
-                    )
-                    .transition(.opacity)
+                    MenuView(music: music)
+                        .transition(.opacity)
                 }
             }
             .background(Color.backgroundColor)
-            .background {
-                OrientationRequest(
-                    landscape: preferLandscape,
-                    active: scenePhase == .active
-                ) {
-                    orientationError = $0
-                }
-                .frame(width: 0, height: 0)
-                .accessibilityHidden(true)
-            }
             .task {
                 await music.prepare()
             }

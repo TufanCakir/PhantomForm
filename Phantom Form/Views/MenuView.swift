@@ -38,9 +38,6 @@ struct MenuView: View {
 
     // MARK: - Storage
 
-    @Binding var preferLandscape: Bool
-    var orientationError = false
-
     @AppStorage("appLanguage")
     private var appLanguage: AppLanguage = .system
 
@@ -930,54 +927,9 @@ struct MenuView: View {
 
     private var settingsPage: some View {
         VStack(spacing: 12) {
-            orientationSettings
-
             languageSettings
 
             MusicSettingsControls(music: music)
-        }
-    }
-
-    private var orientationSettings: some View {
-        VStack(alignment: .leading, spacing: 16) {
-
-            sectionTitle(
-                "Screen Orientation",
-                icon: "iphone"
-            )
-
-            LazyVGrid(
-                columns: [
-                    GridItem(.flexible()),
-                    GridItem(.flexible()),
-                ],
-                spacing: 12
-            ) {
-                orientationButton(
-                    title: "Portrait",
-                    icon: "iphone",
-                    landscape: false
-                )
-
-                orientationButton(
-                    title: "Landscape",
-                    icon: "iphone.landscape",
-                    landscape: true
-                )
-            }
-
-            if orientationError {
-                Label(
-                    "This window does not currently support changing orientation.",
-                    systemImage: "exclamationmark.triangle"
-                )
-                .font(.caption)
-                .foregroundStyle(Color.healthColor)
-            }
-        }
-        .padding(16)
-        .background {
-            cardBackground()
         }
     }
 
@@ -1285,51 +1237,6 @@ struct MenuView: View {
         )
     }
 
-    // MARK: - Orientation Button
-
-    private func orientationButton(
-        title: LocalizedStringKey,
-        icon: String,
-        landscape: Bool
-    ) -> some View {
-
-        let selected = preferLandscape == landscape
-
-        return Button {
-            preferLandscape = landscape
-        } label: {
-            VStack(spacing: 12) {
-
-                Image(systemName: icon)
-                    .font(.system(size: 32))
-
-                Text(title)
-                    .font(.subheadline.weight(.bold))
-
-                Image(
-                    systemName: selected
-                        ? "checkmark.circle.fill"
-                        : "circle"
-                )
-                .font(.caption)
-            }
-            .foregroundStyle(
-                selected
-                    ? Color.ghostMint
-                    : Color.secondaryText
-            )
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 20)
-            .background {
-                cardBackground(selected: selected)
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(
-            selected ? .isSelected : []
-        )
-    }
-
     // MARK: - Menu Item
 
     private func menuItem(
@@ -1590,5 +1497,5 @@ private struct RosterCard: View {
 }
 
 #Preview {
-    MenuView(music: GameMusic(), preferLandscape: .constant(false))
+    MenuView(music: GameMusic())
 }

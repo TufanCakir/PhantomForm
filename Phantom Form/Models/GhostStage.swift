@@ -317,7 +317,15 @@ struct MikaArtwork {
             ghost: Color
         )
     {
-        switch style {
+        if let colors = style.colors {
+            return palette(
+                colors.top,
+                colors.accent,
+                colors.pants,
+                colors.ghost
+            )
+        }
+        return switch style.preset {
 
         // MARK: - Original
 
@@ -438,11 +446,11 @@ struct MikaArtwork {
             context.translateBy(x: -200, y: 0)
         }
         let skin =
-            style == .atlas
+            style.preset == .atlas
             ? Color(red: 0.64, green: 0.40, blue: 0.29)
             : (isGhost ? ghostSkinBase : skinBase)
         let shade =
-            style == .atlas
+            style.preset == .atlas
             ? Color(red: 0.48, green: 0.28, blue: 0.22)
             : (isGhost ? ghostSkinShade : skinShade)
         let sway = isGhost ? CGFloat(sin(time * 3.4) * 3.5) : 0
@@ -497,7 +505,7 @@ struct MikaArtwork {
         } else {
             turnedHead(skin: skin, in: context)
         }
-        if style == .atlas && heading != .back {
+        if style.preset == .atlas && heading != .back {
             let visor = Path(
                 roundedRect: CGRect(
                     x: heading == .side ? 216 : 164,
@@ -528,11 +536,11 @@ struct MikaArtwork {
         guard style != .classic else { return }
 
         let accent = outfit.accent
-        let trim = style == .aurora ? Color.white : accent
+        let trim = style.preset == .aurora ? Color.white : accent
 
         let lines: [[(CGFloat, CGFloat)]]
 
-        switch style {
+        switch style.preset {
         case .classic:
             return
 
@@ -676,7 +684,9 @@ struct MikaArtwork {
             )
         }
 
-        if style == .street || style == .atlas || style == .zero {
+        if style.preset == .street || style.preset == .atlas
+            || style.preset == .zero
+        {
 
             let panel = Path(
                 roundedRect: CGRect(

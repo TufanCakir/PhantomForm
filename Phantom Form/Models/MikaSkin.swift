@@ -9,58 +9,65 @@ import Foundation
 
 // MARK: - Fighter Style
 
-nonisolated enum FighterStyle: String, Codable, CaseIterable, Identifiable,
-    Sendable
-{
+nonisolated struct FighterStyle: Decodable, Equatable, Sendable {
+    enum Preset: String, Decodable, Sendable {
+        case classic, nova, atlas, nyx, vex, echo, kairo, zero
+        case aurora, street, ectoplasm, crimson, void, glacier, solar
+        case spectral, monochrome, royal, sovereign
+    }
 
-    // MARK: Original
-    case classic
+    struct Colors: Decodable, Equatable, Sendable {
+        let top: String
+        let accent: String
+        let pants: String
+        let ghost: String
+    }
 
-    // MARK: Fighters
-    case nova
-    case atlas
-    case nyx
-    case vex
-    case echo
-    case kairo
-    case zero
+    let preset: Preset
+    let colors: Colors?
 
-    // MARK: Skins
-    case aurora
-    case street
-    case ectoplasm
-    case crimson
-    case void
-    case glacier
-    case solar
-    case spectral
-    case monochrome
-    case royal
-    case sovereign
+    static let classic = FighterStyle()
 
-    var id: String { rawValue }
+    private init() {
+        preset = .classic
+        colors = nil
+    }
 
-    var isFighter: Bool {
-        switch self {
-        case .classic, .nova, .atlas, .nyx,
-            .vex, .echo, .kairo, .zero:
-            true
-        default:
-            false
+    // Existing entries use a preset name. Custom outfits add four RGB colors.
+    init(from decoder: Decoder) throws {
+        if let name = try? decoder.singleValueContainer().decode(String.self) {
+            guard let value = Preset(rawValue: name) else {
+                throw DecodingError.dataCorrupted(
+                    .init(
+                        codingPath: decoder.codingPath,
+                        debugDescription: "Unknown style: \(name)"
+                    )
+                )
+            }
+            preset = value
+            colors = nil
+        } else {
+            let fields = try decoder.container(keyedBy: CodingKeys.self)
+            preset = try fields.decode(Preset.self, forKey: .preset)
+            let palette = try Colors(from: decoder)
+            guard
+                [palette.top, palette.accent, palette.pants, palette.ghost]
+                    .allSatisfy({
+                        $0.utf8.count == 6 && $0.allSatisfy(\.isHexDigit)
+                    })
+            else {
+                throw DecodingError.dataCorrupted(
+                    .init(
+                        codingPath: decoder.codingPath,
+                        debugDescription: "Expected RRGGBB"
+                    )
+                )
+            }
+            colors = palette
         }
     }
 
-    var isSkin: Bool {
-        self == .classic || !isFighter
-    }
-
-    static var fighters: [Self] {
-        allCases.filter { $0.isFighter }
-    }
-
-    static var skins: [Self] {
-        allCases.filter { $0.isSkin }
-    }
+    private enum CodingKeys: String, CodingKey { case preset }
 }
 
 // MARK: - Fighter Inventory
@@ -115,38 +122,6 @@ nonisolated struct FighterInventory: Codable {
         credits -= price
         owned.insert(id)
 
-        return true
-    }
-
-    // MARK: - Selection
-
-    @discardableResult
-    mutating func selectFighter(_ id: String) -> Bool {
-        guard owns(id) else { return false }
-
-        if id != "mika" {
-            guard let style = FighterStyle(rawValue: id),
-                style.isFighter,
-                style != .classic
-            else {
-                return false
-            }
-        }
-
-        fighterID = id
-        return true
-    }
-
-    @discardableResult
-    mutating func selectSkin(_ id: String) -> Bool {
-        guard owns(id),
-            let style = FighterStyle(rawValue: id),
-            style.isSkin
-        else {
-            return false
-        }
-
-        skinID = id
         return true
     }
 

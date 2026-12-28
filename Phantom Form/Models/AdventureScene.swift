@@ -316,11 +316,21 @@ final class AdventureScene: SKScene {
     required init?(coder: NSCoder) { nil }
 
     func retry() {
+        isPaused = false
+        world.isPaused = false
+
+        movement = .zero
         health = fighter.health
+
         if phase == .finished {
             levelIndex = 0
         }
+
         isGhost = false
+        transforming = false
+        previousTime = nil
+        lastStatus = nil
+
         loadLevel()
     }
 
